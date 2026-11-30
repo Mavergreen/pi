@@ -24,6 +24,10 @@ Verified present before launch (`share/pi/requires`); a missing one fails with i
 
 No shipped ingredient is pinned in a file of its own: the pi-tui source the addon is built from follows `UPSTREAM_VERSION`, and everything else comes with shipyard. `components/node24/version` is a file, but it pins only what CI tests with, so it stays out of the declared state. So there is no `repackage-on-ingredient-bump` caller; a packaging-only release is a `workflow_dispatch` with `repackage`.
 
+## Versioning
+
+- port
+
 ## Declared state
 
 - upstream: UPSTREAM_VERSION
