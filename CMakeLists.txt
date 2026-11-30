@@ -7,7 +7,6 @@ mavericks_resolve_version(PI_VERSION)
 include(Mavericks)
 include(MavericksMode)
 mavericks_build_mode(MAVERICKS_MODE)
-mavericks_require_expected_mode("${MAVERICKS_MODE}")
 message(STATUS "Pi for Mavericks ${PI_VERSION}: build mode ${MAVERICKS_MODE}")
 
 option(PI_BUILD_UPDATER "Build the Sparkle updater (needs pi in the installed shipyard's product registry)" OFF)
