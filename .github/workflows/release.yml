@@ -48,22 +48,26 @@ jobs:
           full="$(sh "$SHIPYARD_SCRIPTS/release-version.sh" --product pi --mode "$mode")"
           minted=no; git rev-parse -q --verify "refs/tags/$full" >/dev/null && minted=yes
           rel=no
-          # spec: INGREDIENTS.md "Build ingredients" -- nothing publishes on a push; the nightly reconcile
-          #       or a repackage dispatch does
-          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
-            if [ "$mode" = local ] || [ "$minted" = no ]; then
-              rel=yes
-            else
-              digest="$(sh "$SHIPYARD_SCRIPTS/release-state.sh")"
-              answer="$(sh "$SHIPYARD_SCRIPTS/release-needed.sh" --digest "$digest" --version "$full" --repo "$GITHUB_REPOSITORY")"
-              echo "release-needed: $answer"
-              if [ "$answer" = PUBLISH ]; then
-                mode=local
-                full="$(sh "$SHIPYARD_SCRIPTS/release-version.sh" --product pi --mode "$mode")"
+          # spec: SKILL.md "Release workflow" -- only a push to main or an explicit dispatch publishes
+          case "$GITHUB_EVENT_NAME:$GITHUB_REF" in
+            push:refs/heads/main)
+              if [ "$mode" = local ] || [ "$minted" = no ]; then rel=yes; fi ;;
+            workflow_dispatch:*)
+              if [ "$mode" = local ] || [ "$minted" = no ]; then
                 rel=yes
-              fi
-            fi
-          fi
+              else
+                # spec: SKILL.md "A release is a declared state, not an event" -- a dispatch that is not a
+                #       repackage publishes only a declared state no release carries yet, as N+1
+                digest="$(sh "$SHIPYARD_SCRIPTS/release-state.sh")"
+                answer="$(sh "$SHIPYARD_SCRIPTS/release-needed.sh" --digest "$digest" --version "$full" --repo "$GITHUB_REPOSITORY")"
+                echo "release-needed: $answer"
+                if [ "$answer" = PUBLISH ]; then
+                  mode=local
+                  full="$(sh "$SHIPYARD_SCRIPTS/release-version.sh" --product pi --mode "$mode")"
+                  rel=yes
+                fi
+              fi ;;
+          esac
           sh "$SHIPYARD_SCRIPTS/check-release-version.sh" --product pi --version "$full" --sha "$GITHUB_SHA" \
             --mode "$mode" --publishing "$rel"
           { echo "full=$full"; echo "release=$rel"; echo "mode=$mode"; } >> "$GITHUB_OUTPUT"
