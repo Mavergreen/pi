@@ -1,5 +1,5 @@
 #!/bin/sh
-# platform: macOS-only -- drives shipyard's stage_product.sh, build_component_pkg.sh and set_install_floor.sh
+# platform: host-agnostic
 #   usage: build-pkg.sh BUILD-DIR ADDON-DIR VERSION OUT.pkg
 #          Stages tree/ as committed, the 10.9 addon and its addon-source-id from ADDON-DIR (what
 #          build/build-addon.sh printed), share/pi/seed-version from UPSTREAM_VERSION, the LICENSE, NOTICE, README and
@@ -12,6 +12,8 @@ B=$1; A=$2; V=$3; OUT=$4
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 die() { echo "build-pkg: $*" >&2; exit 1; }
 . "$REPO/build/msc.sh"
+MAVERICKS_ROOT="$REPO"
+export MAVERICKS_ROOT
 APPREL=$(sh "$SHIPYARD/product-name.sh" updater-app pi) || die "pi has no updater in shipyard's scripts/product-names"
 APP="$B/${APPREL##*/}"
 [ -d "$APP" ] || die "no updater at $APP; configure with -DPI_BUILD_UPDATER=ON"

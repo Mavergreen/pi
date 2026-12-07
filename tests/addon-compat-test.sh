@@ -1,7 +1,10 @@
 #!/bin/sh
-# platform: macOS-only -- builds and inspects a Mach-O AppKit addon with Apple clang against the pinned Mac OS X 10.9 SDK
+# platform: host-agnostic
 set -eu
 . "$(dirname "$0")/lib/harness.sh"
+# spec: .github/workflows/release.yml on-mavericks -- the guest sets PI_NO_ADDON_BUILD: it has no clang22
+#       (a 727 MB pkg), and tests/smoke-mavericks.sh loads the installed addon there instead
+[ -z "${PI_NO_ADDON_BUILD:-}" ] || { echo "addon-compat: PI_NO_ADDON_BUILD is set; not building the addon here" >&2; exit 77; }
 h_setup
 [ -f "$H_REPO/build/msc.sh" ] || { echo "FAIL: no build/msc.sh" >&2; exit 1; }
 [ -f "$H_REPO/build/build-addon.sh" ] || { echo "FAIL: no build/build-addon.sh" >&2; exit 1; }
@@ -13,10 +16,12 @@ fi
 [ -f "$H_REPO/tree/libexec/pi/addon.sh" ] || exit 1
 . "$H_REPO/tree/libexec/pi/addon.sh"
 
-LIPO="${LIPO:-lipo}"
-OTOOL="${OTOOL:-otool}"
-NM="${NM:-nm}"
-export LIPO OTOOL NM
+CL="$(HOME="$H_ORIG_HOME" sh "$SHIPYARD_SCRIPTS/fetch_clang22.sh" "$H_REPO/components/clang22")" || { echo "FAIL: cannot fetch the pinned clang22" >&2; exit 1; }
+LIPO="${LIPO:-$CL/bin/llvm-lipo}"
+OTOOL="${OTOOL:-$CL/bin/llvm-otool}"
+NM="${NM:-$CL/bin/llvm-nm}"
+STRINGS="${STRINGS:-$CL/bin/llvm-strings}"
+export LIPO OTOOL NM STRINGS
 NODE24=/usr/local/mavergreen/node24/bin/node
 GUARD="$SHIPYARD_SCRIPTS/assert_binary_compatible.sh"
 
@@ -25,7 +30,7 @@ guard() {
     sh "$GUARD" "$1" >"$H/guard.out" 2>&1
 }
 
-archs() { "$LIPO" -info "$1" 2>/dev/null | sed "s/.*: //"; }
+archs() { "$LIPO" -info "$1" 2>/dev/null | sed -e "s/.*: //" -e "s/ *$//"; }
 
 minos_of() {
   "$OTOOL" -l "$1" | awk '
@@ -70,7 +75,13 @@ else
   fi
 fi
 
-if [ -x "$NODE24" ] && [ "$(archs "$NODE24")" = x86_64 ]; then
+# spec: SKILL.md "Rosetta: none, CI included" -- x86_64 executes only on a native x86_64 Darwin host
+#       (10.9, or the mavericks-vm guest), decided from the CPU, never by trying
+native_x86_64() {
+  [ "$(uname -s)" = Darwin ] || return 1
+  [ "$(sysctl -n hw.optional.arm64 2>/dev/null || :)" != 1 ]
+}
+if native_x86_64 && [ -x "$NODE24" ]; then
   loaded="$("$NODE24" -e '
     const m = { exports: {} };
     process.dlopen(m, process.argv[1]);
@@ -78,10 +89,10 @@ if [ -x "$NODE24" ] && [ "$(archs "$NODE24")" = x86_64 ]; then
     console.log(want.filter((k) => typeof m.exports[k] !== "function").join(" ") || "ok");
   ' "$NODE_FILE" 2>&1)" || loaded="dlopen failed: $loaded"
   h_assert_eq "ok" "$loaded" "process.dlopen exposes isModifierPressed, getText, setText, getImage, getFilePaths"
-elif [ -n "${CI:-}" ]; then
-  echo "FAIL: CI requires the dlopen check, and there is no x86_64 node24 at $NODE24 -- the release workflow installs node24 and primes Rosetta before the tests" >&2
+elif [ -n "${PI_REQUIRE_DLOPEN:-}" ]; then
+  echo "FAIL: PI_REQUIRE_DLOPEN is set, and this host cannot dlopen the addon in node24 (not native x86_64 Darwin, or no $NODE24)" >&2
   H_FAILS=$((H_FAILS+1))
 else
-  echo "addon-compat: dlopen check not exercised on this host (no x86_64 node24 at $NODE24)"
+  echo "addon-compat: dlopen check not exercised on this host (it needs native x86_64 Darwin and node24 at $NODE24; the on-mavericks job runs it)"
 fi
 h_done

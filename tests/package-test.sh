@@ -1,10 +1,14 @@
 #!/bin/sh
-# platform: macOS-only -- builds the product archive with shipyard's pkgbuild/productbuild scripts and expands it with pkgutil
+# platform: host-agnostic
 set -eu
 . "$(dirname "$0")/lib/harness.sh"
 if [ -z "${SHIPYARD_SCRIPTS:-}" ] || [ ! -d "$SHIPYARD_SCRIPTS" ]; then
   . "$H_REPO/build/msc.sh" || exit 1
 fi
+# platform: 10.9 without the Command Line Tools (the on-mavericks guest) has only a stub git
+git --version >/dev/null 2>&1 || { echo "package-test: no working git here; the fixture repo needs one" >&2; exit 77; }
+STEVEDORE="${STEVEDORE:-$(sh "$SHIPYARD_SCRIPTS/fetch_stevedore.sh")}" || exit 1
+export STEVEDORE
 h_setup
 PK="$H_REPO/packaging"
 PN="$SHIPYARD_SCRIPTS/product-name.sh"
@@ -47,9 +51,18 @@ B="$H/b"
 mkdir -p "$B/${APPREL##*/}/Contents/MacOS"
 printf '#!/bin/sh\n' > "$B/${APPREL##*/}/Contents/MacOS/pi-updater"
 chmod +x "$B/${APPREL##*/}/Contents/MacOS/pi-updater"
-/usr/libexec/PlistBuddy -c "Add :CFBundleIdentifier string $(sh "$PN" updater-bundle-id pi)" \
-  -c "Add :SUFeedURL string $(sh "$PN" feed pi)" -c 'Add :CFBundleExecutable string pi-updater' \
-  -c 'Add :CFBundlePackageType string APPL' "$B/${APPREL##*/}/Contents/Info.plist" >/dev/null
+cat > "$B/${APPREL##*/}/Contents/Info.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleIdentifier</key><string>$(sh "$PN" updater-bundle-id pi)</string>
+	<key>SUFeedURL</key><string>$(sh "$PN" feed pi)</string>
+	<key>CFBundleExecutable</key><string>pi-updater</string>
+	<key>CFBundlePackageType</key><string>APPL</string>
+</dict>
+</plist>
+PLIST
 
 A="$H/addon"
 mkdir -p "$A/src/package/native"
@@ -74,7 +87,7 @@ h_assert_eq 0 "$rc" "no bundle in the archive relocates or version-skips: $iout"
 
 X="$H/x"
 mkdir -p "$X/root"
-pkgutil --expand "$P" "$X/e"
+sh "$SHIPYARD_SCRIPTS/pkg_read.sh" expand "$P" "$X/e"
 sh "$PK/extract-component.sh" "$P" dev.mavergreen.pi "$X/root"
 T="$X/root/usr/local/mavergreen/pi"
 h_assert_eq "addon-source-id
@@ -92,7 +105,7 @@ h_assert_contains "$(cat "$T/share/doc/pi/NOTICE")" "Copyright (c) 2025 Mario Ze
 h_assert_eq "addon.sh env.sh lib.sh select.sh stage.sh" "$(ls "$T/libexec/pi" | tr '\n' ' ' | sed 's/ $//')" "libexec/pi holds the launcher's modules"
 h_assert_ok test -x "$T/bin/pi"
 h_assert_eq "bin libexec mavergreen.plist share" "$(ls "$T" | tr '\n' ' ' | sed 's/ $//')" "the tree holds bin, libexec, share and the manifest"
-pb() { /usr/libexec/PlistBuddy -c "Print :$1" "$T/mavergreen.plist" 2>/dev/null || echo "<no $1>"; }
+pb() { sh "$SHIPYARD_SCRIPTS/pkg_read.sh" plist "$X/e" "$1" 2>/dev/null || echo "<no $1>"; }
 h_assert_eq pi "$(pb product)" "the manifest names product pi"
 h_assert_eq "Mavericks Pi" "$(pb name)" "the manifest names it Mavericks Pi"
 h_assert_eq dev.mavergreen.pi "$(pb identifier)" "the manifest's identifier"

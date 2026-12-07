@@ -1,5 +1,5 @@
 #!/bin/sh
-# platform: macOS-only -- expands the package with pkgutil
+# platform: host-agnostic
 #   usage: verify-pkg.sh PKG ADDON-DIR
 #          Fails, naming the first problem, unless PKG's dev.mavergreen.pi payload holds the launcher,
 #          its modules, the manifest, the LICENSE, NOTICE, README and pi's updater, and its share/pi holds exactly the

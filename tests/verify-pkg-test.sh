@@ -1,5 +1,5 @@
 #!/bin/sh
-# platform: macOS-only -- builds packages with pkgbuild/productbuild and expands them with pkgutil
+# platform: host-agnostic
 set -eu
 . "$(dirname "$0")/lib/harness.sh"
 if [ -z "${SHIPYARD_SCRIPTS:-}" ] || [ ! -d "$SHIPYARD_SCRIPTS" ]; then
@@ -30,9 +30,13 @@ mk() {
   printf '# readme\n' > "$t/share/doc/pi/README.md"
   printf 'license\n' > "$t/share/doc/pi/LICENSE"
   printf 'notice\n' > "$t/share/doc/pi/NOTICE"
-  : > "$r/Library/Application Support/Mavergreen/pi-updater.app/Contents/Info.plist"
+  printf '<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict><key>CFBundleIdentifier</key><string>dev.mavergreen.pi.updater</string></dict></plist>\n' \
+    > "$r/Library/Application Support/Mavergreen/pi-updater.app/Contents/Info.plist"
 }
-comp() { pkgbuild --root "$H/$1" --identifier "$2" --version 1 --install-location / "$H/$3" >/dev/null 2>&1; }
+SOURCE_DATE_EPOCH=1700000000; export SOURCE_DATE_EPOCH
+STEVEDORE="${STEVEDORE:-$(HOME="$H_ORIG_HOME" sh "$SHIPYARD_SCRIPTS/fetch_stevedore.sh")}"; export STEVEDORE
+comp() { sh "$SHIPYARD_SCRIPTS/build_component_pkg.sh" --root "$H/$1" --identifier "$2" --version 1 --install-location / --out "$H/$3" >/dev/null 2>&1; }
+prod() { sh "$SHIPYARD_SCRIPTS/set_install_floor.sh" --identifier "$1" --title t --component "$H/$2" --out "$H/$3" >/dev/null 2>&1; }
 build() { comp "$1" dev.mavergreen.pi "$1.pkg"; }
 refused() {
   rc=0; out="$(sh "$VP" "$H/$1.pkg" "$A" 2>&1)" || rc=$?
@@ -67,12 +71,10 @@ rc=0; out="$(sh "$VP" "$H/good.pkg" 2>&1)" || rc=$?
 h_assert_eq 2 "$rc" "a missing argument exits 2"
 h_assert_contains "$out" "usage: verify-pkg.sh PKG ADDON-DIR" "and prints the usage"
 
-mkdir -p "$H/base/usr/local/mavergreen/.base"; : > "$H/base/usr/local/mavergreen/.base/file"
-comp base dev.mavergreen.base base.pkg
-productbuild --package "$H/base.pkg" --package "$H/good.pkg" "$H/prod.pkg" >/dev/null 2>&1
+prod dev.mavergreen.pi good.pkg prod.pkg
 h_assert_ok sh "$VP" "$H/prod.pkg" "$A"
 comp good dev.mavergreen.other other.pkg
-productbuild --package "$H/base.pkg" --package "$H/other.pkg" "$H/noprod.pkg" >/dev/null 2>&1
+prod dev.mavergreen.other other.pkg noprod.pkg
 rc=0; out="$(sh "$VP" "$H/noprod.pkg" "$A" 2>&1)" || rc=$?
 h_assert_eq 1 "$rc" "a product archive without the pi component fails"
 h_assert_eq "verify-pkg: extract-component: $H/noprod.pkg has no component dev.mavergreen.pi" "$out" "the failure names the identifier, through extract-component"

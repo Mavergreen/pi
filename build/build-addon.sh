@@ -1,11 +1,12 @@
 #!/bin/sh
-# platform: macOS-only -- compiles Pi's AppKit addon with Apple clang against the pinned Mac OS X 10.9 SDK
+# platform: host-agnostic
 #   usage: build/build-addon.sh
 #          Builds pi-tui's darwin-platform.node (x86_64, minos 10.9) from the source shipped in the
 #          pi-tui tarball that the pinned Pi (UPSTREAM_VERSION) installs, gates it with the 10.9 compat
 #          guard, and writes darwin-platform.node + addon-source-id to
 #          ${MAVERICKS_BUILD_ROOT:-${TMPDIR:-/tmp}/mm-build}/<repo>-addon, whose path is the last
-#          line on stdout. Knobs: CC (default /usr/bin/clang, must be Apple clang),
+#          line on stdout. Compiles with the clang22 components/clang22/version pins (fetch_clang22.sh),
+#          on Linux, a modern Mac or 10.9 alike. Knobs:
 #          PI_INSTALLER_API_BASE (default https://pi.dev/api/installer/releases).
 set -eu
 
@@ -63,20 +64,20 @@ tar -xzf "$TGZ" -C "$SRC" || die "cannot extract $TGZ"
 NATIVE="$SRC/package/native"
 SOURCE_ID="$(pi_addon_source_id "$NATIVE")" || die "pi-tui $TUI_V lacks the addon sources under package/native"
 
-CC="${CC:-/usr/bin/clang}"
-"$CC" --version 2>&1 | grep -q Apple || die "CC=$CC is not Apple clang"
+CL="$(sh "$SHIPYARD_SCRIPTS/fetch_clang22.sh" "$ROOT/components/clang22")" || die "cannot fetch the pinned clang22"
+CC="$CL/bin/clang"
 SDK="$(sh "$SHIPYARD_SCRIPTS/fetch_sdk.sh" --arch x86_64)" || die "cannot fetch the pinned 10.9 SDK"
 
 # spec: .superpowers/specs/2026-10-09-mavergreen-pi-design.md §3 -- upstream's darwin/build.sh flags for a 10.9 target, verified 2026-10-12
 rm -f "$OUT/darwin-platform.o"
-"$CC" -fobjc-arc -std=c11 -Wall -Wextra -Oz -fvisibility=hidden \
-  -mmacosx-version-min=10.9 -arch x86_64 -DNSBitmapImageFileTypePNG=NSPNGFileType \
+"$CC" --target=x86_64-apple-macos10.9 -fobjc-arc -std=c11 -Wall -Wextra -Oz -fvisibility=hidden \
+  -DNSBitmapImageFileTypePNG=NSPNGFileType \
   -isysroot "$SDK" "-F$SDK/System/Library/Frameworks" \
   -c "$NATIVE/darwin/src/darwin-platform.m" -o "$OUT/darwin-platform.o" >&2 \
   || { rm -f "$OUT/darwin-platform.o" "$OUT/darwin-platform.node"; die "compiling darwin-platform.m failed"; }
-# platform: linking without -fobjc-arc or -fobjc-link-runtime keeps clang from adding libarclite, which Xcode 14.3+
-#           no longer ships; 10.9's libobjc has the ARC entry points natively, so it is not needed there
-"$CC" -mmacosx-version-min=10.9 -arch x86_64 \
+# platform: linking without -fobjc-arc or -fobjc-link-runtime keeps clang from adding libarclite, which
+#           10.9 does not need: its libobjc has the ARC entry points natively
+"$CC" --target=x86_64-apple-macos10.9 -fuse-ld=lld \
   -isysroot "$SDK" "-F$SDK/System/Library/Frameworks" \
   -bundle -undefined dynamic_lookup -Wl,-dead_strip -Wl,-x -lobjc \
   -framework AppKit -framework CoreGraphics -framework Foundation \
@@ -84,7 +85,8 @@ rm -f "$OUT/darwin-platform.o"
   || { rm -f "$OUT/darwin-platform.o" "$OUT/darwin-platform.node"; die "linking darwin-platform.node failed"; }
 rm -f "$OUT/darwin-platform.o"
 
-if ! MAVERICKS_DEVIATIONS_ROOT="$ROOT" MAVERICKS_ALLOW_ARCHS=x86_64 MAVERICKS_REQUIRE_DEFINED_SYMBOLS= \
+if ! OTOOL="$CL/bin/llvm-otool" LIPO="$CL/bin/llvm-lipo" NM="$CL/bin/llvm-nm" STRINGS="$CL/bin/llvm-strings" \
+  MAVERICKS_DEVIATIONS_ROOT="$ROOT" MAVERICKS_ALLOW_ARCHS=x86_64 MAVERICKS_REQUIRE_DEFINED_SYMBOLS= \
   sh "$SHIPYARD_SCRIPTS/assert_binary_compatible.sh" "$OUT/darwin-platform.node" >&2; then
   rm -f "$OUT/darwin-platform.node"
   die "darwin-platform.node failed the 10.9 compat guard"
