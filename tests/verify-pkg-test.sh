@@ -36,7 +36,7 @@ mk() {
 SOURCE_DATE_EPOCH=1700000000; export SOURCE_DATE_EPOCH
 STEVEDORE="${STEVEDORE:-$(HOME="$H_ORIG_HOME" sh "$SHIPYARD_SCRIPTS/fetch_stevedore.sh")}"; export STEVEDORE
 comp() { sh "$SHIPYARD_SCRIPTS/build_component_pkg.sh" --root "$H/$1" --identifier "$2" --version 1 --install-location / --out "$H/$3" >/dev/null 2>&1; }
-prod() { sh "$SHIPYARD_SCRIPTS/set_install_floor.sh" --identifier "$1" --title t --component "$H/$2" --out "$H/$3" >/dev/null 2>&1; }
+prod() { sh "$SHIPYARD_SCRIPTS/set_install_floor.sh" --identifier "$1" --title t --component "$H/$2" --base-version 1.0.0 --out "$H/$3" >/dev/null 2>&1; }
 build() { comp "$1" dev.mavergreen.pi "$1.pkg"; }
 refused() {
   rc=0; out="$(sh "$VP" "$H/$1.pkg" "$A" 2>&1)" || rc=$?

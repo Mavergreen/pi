@@ -75,7 +75,7 @@ jobs:
 
   build:
     needs: version-check
-    runs-on: macos-26
+    runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
@@ -86,11 +86,11 @@ jobs:
       - name: Install mavericks-shipyard
         uses: Mavergreen/shipyard/.github/actions/install@v1
 
-      - name: Record the toolchain
+      - name: Record the host and the commit time packages are stamped with
         run: |
-          clang --version
-          xcodebuild -version
+          uname -a
           node --version
+          echo "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)" >> "$GITHUB_ENV"
 
       - name: Record the pre-build tree
         run: sh "$SHIPYARD_SCRIPTS/assert-tree-clean.sh" --record
@@ -104,35 +104,8 @@ jobs:
       - name: Build + compat guard
         run: shipyard-cmake --build --preset x86_64
 
-      # spec: INGREDIENTS.md, rosetta:.github/workflows/release.yml -- tests/addon-compat-test.sh
-      #       requires node24 under CI to dlopen the shipped x86_64 addon, translated on this arm64 runner
-      - name: Ensure this runner can run x86_64 (Rosetta)
-        run: |
-          set -eu
-          arch -x86_64 /usr/bin/true 2>/dev/null \
-            || sudo softwareupdate --install-rosetta --agree-to-license
-          arch -x86_64 /usr/bin/true
-
-      - name: Install node24 (components/node24/version), the runtime that loads the addon
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -eu
-          dl="$RUNNER_TEMP/node24"
-          tag="$(tr -d ' \t\r\n' < components/node24/version)"
-          gh release download "$tag" -R Mavergreen/nodejs-24 --pattern '*.pkg' --pattern SHA256SUMS --dir "$dl"
-          set -- "$dl"/*.pkg
-          [ $# -eq 1 ] && [ -f "$1" ] || { echo "::error::expected one .pkg in Mavergreen/nodejs-24's $tag release, got: $*"; exit 1; }
-          name="$(basename "$1")"
-          sum="$(awk -v f="$name" '$2 == f' "$dl/SHA256SUMS")"
-          [ -n "$sum" ] || { echo "::error::$name is not in that release's SHA256SUMS"; exit 1; }
-          ( cd "$dl" && printf '%s\n' "$sum" | shasum -a 256 -c - )
-          sudo installer -pkg "$1" -target /
-          test "$(lipo -info /usr/local/mavergreen/node24/bin/node | sed 's/.*: //')" = x86_64
-          arch -x86_64 /usr/local/mavergreen/node24/bin/node --version
-
       - name: Run the repo's tests
-        run: sh "$SHIPYARD_SCRIPTS/run-repo-tests.sh"
+        run: sh "$SHIPYARD_SCRIPTS/run-repo-tests.sh" --strict-host
 
       - name: Build Pi's addon for 10.9 (x86_64 only)
         run: |
@@ -144,7 +117,7 @@ jobs:
           echo "ADDON=$addon" >> "$GITHUB_ENV"
 
       - name: Locate the build
-        run: echo "BUILD=${TMPDIR:-/tmp}/mm-build/$(basename "$PWD")-x86_64" >> "$GITHUB_ENV"
+        run: echo "BUILD=${MAVERICKS_BUILD_ROOT:-${TMPDIR:-/tmp}/mm-build}/$(basename "$PWD")-x86_64" >> "$GITHUB_ENV"
 
       - name: Package the .pkg
         run: sh packaging/build-pkg.sh "$BUILD" "$ADDON" "${{ needs.version-check.outputs.version }}" "$BUILD/dist/pi-${{ needs.version-check.outputs.version }}.pkg"
@@ -207,6 +180,63 @@ jobs:
           name: pi
           path: ${{ env.BUILD }}/dist/*
 
+  # spec: SKILL.md "Acceptance on real 10.9" -- this run's pkg, installed in a stock 10.9.5 guest over the
+  #       pinned node24, fd and rg it requires, and run; a skip (77) fails here
+  on-mavericks:
+    needs: [version-check, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install mavericks-shipyard
+        uses: Mavergreen/shipyard/.github/actions/install@v1
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: pi
+          path: dist
+
+      - name: Stage the pinned requirements and shipyard's scripts for the guest
+        run: |
+          set -eu
+          fetch() { sh "$SHIPYARD_SCRIPTS/fetch-release-pkg.sh" "$@" deps >/dev/null; }
+          n="$(tr -d '[:space:]' < components/node24/version)"
+          f="$(tr -d '[:space:]' < components/fd/version)"
+          r="$(tr -d '[:space:]' < components/rg/version)"
+          fetch nodejs-24 "$n" "nodejs-$n.pkg"
+          fetch fd "$f" "fd-$f.pkg"
+          fetch rg "$r" "rg-$r.pkg"
+          cp -R "$SHIPYARD_SCRIPTS" .shipyard-scripts
+          git log -1 --format=%ct > deps/source-date-epoch
+          ls deps dist
+
+      - name: On Mac OS X 10.9, install this run's pi and run it
+        uses: Mavergreen/mavericks-vm@v1
+        env:
+          PI_EXPECT_VERSION: ${{ needs.version-check.outputs.version }}
+        with:
+          image-key: ${{ secrets.MAVERICKS_VM_KEY }}
+          envs: 'PI_EXPECT_VERSION'
+          run: |
+            set -eu
+            sw_vers
+            for p in deps/nodejs-*.pkg deps/fd-*.pkg deps/rg-*.pkg "dist/pi-$PI_EXPECT_VERSION.pkg"; do
+              sudo installer -pkg "$p" -target /
+            done
+            export PATH="/usr/local/mavergreen/bin:$PATH"
+            SOURCE_DATE_EPOCH="$(cat deps/source-date-epoch)"; export SOURCE_DATE_EPOCH
+            TMPDIR="${TMPDIR:-$(getconf DARWIN_USER_TEMP_DIR)}"; export TMPDIR
+            for t in tests/smoke-mavericks.sh tests/install-test.sh; do
+              sh "$t" || { echo "$t failed (77 is a failure here)"; exit 1; }
+            done
+            PI_NO_ADDON_BUILD=1 SHIPYARD_SCRIPTS="$PWD/.shipyard-scripts" sh .shipyard-scripts/run-repo-tests.sh
+
   scan:
     needs: [version-check, build]
     if: always() && (needs.version-check.outputs.publish == 'yes')
@@ -220,7 +250,7 @@ jobs:
       SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
 
   publish:
-    needs: [version-check, build, scan]
+    needs: [version-check, build, on-mavericks, scan]
     if: needs.version-check.outputs.publish == 'yes'
     permissions:
       contents: write

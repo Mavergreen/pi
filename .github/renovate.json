@@ -1,20 +1,69 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["github>Mavergreen/shipyard"],
+  "extends": [
+    "github>Mavergreen/shipyard"
+  ],
   "customManagers": [
     {
       "customType": "regex",
-      "managerFilePatterns": ["/^UPSTREAM_VERSION$/"],
-      "matchStrings": ["^(?<currentValue>.+?)\\s*$"],
+      "managerFilePatterns": [
+        "/^UPSTREAM_VERSION$/"
+      ],
+      "matchStrings": [
+        "^(?<currentValue>.+?)\\s*$"
+      ],
       "depNameTemplate": "@earendil-works/pi-coding-agent",
       "datasourceTemplate": "npm"
     },
     {
       "customType": "regex",
-      "description": "The node24 the release job's tests load the addon with (tests/addon-compat-test.sh): a Mavergreen/nodejs-24 release tag, bare. CI-only, so a bump changes no shipped byte and publishes nothing. The versioning regex reads -mavericks.N as the build number; Renovate's default would coerce it away and never propose a -mavericks.N bump.",
-      "managerFilePatterns": ["/^components/node24/version$/"],
-      "matchStrings": ["^(?<currentValue>\\S+)\\s*$"],
+      "description": "The node24 the on-mavericks job installs in the 10.9 guest, which loads the installed addon (tests/smoke-mavericks.sh): a Mavergreen/nodejs-24 release tag, bare. CI-only, so a bump changes no shipped byte and publishes nothing. The versioning regex reads -mavericks.N as the build number; Renovate's default would coerce it away and never propose a -mavericks.N bump.",
+      "managerFilePatterns": [
+        "/^components/node24/version$/"
+      ],
+      "matchStrings": [
+        "^(?<currentValue>\\S+)\\s*$"
+      ],
       "depNameTemplate": "Mavergreen/nodejs-24",
+      "datasourceTemplate": "github-releases",
+      "versioningTemplate": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)-mavericks\\.(?<build>\\d+)$"
+    },
+    {
+      "customType": "regex",
+      "description": "The clang22 build/build-addon.sh compiles Pi's 10.9 addon with: a Mavergreen/clang-22 release tag, bare. A bump rebuilds the addon at the next release; it publishes nothing by itself.",
+      "managerFilePatterns": [
+        "/^components/clang22/version$/"
+      ],
+      "matchStrings": [
+        "^(?<currentValue>\\S+)\\s*$"
+      ],
+      "depNameTemplate": "Mavergreen/clang-22",
+      "datasourceTemplate": "github-releases",
+      "versioningTemplate": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)-mavericks\\.(?<build>\\d+)$"
+    },
+    {
+      "customType": "regex",
+      "description": "The fd the on-mavericks job installs in the 10.9 guest before pi, which requires it. CI-only: a bump changes no shipped byte and publishes nothing.",
+      "managerFilePatterns": [
+        "/^components/fd/version$/"
+      ],
+      "matchStrings": [
+        "^(?<currentValue>\\S+)\\s*$"
+      ],
+      "depNameTemplate": "Mavergreen/fd",
+      "datasourceTemplate": "github-releases",
+      "versioningTemplate": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)-mavericks\\.(?<build>\\d+)$"
+    },
+    {
+      "customType": "regex",
+      "description": "The rg the on-mavericks job installs in the 10.9 guest before pi, which requires it. CI-only: a bump changes no shipped byte and publishes nothing.",
+      "managerFilePatterns": [
+        "/^components/rg/version$/"
+      ],
+      "matchStrings": [
+        "^(?<currentValue>\\S+)\\s*$"
+      ],
+      "depNameTemplate": "Mavergreen/rg",
       "datasourceTemplate": "github-releases",
       "versioningTemplate": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)-mavericks\\.(?<build>\\d+)$"
     }

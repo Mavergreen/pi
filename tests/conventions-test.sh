@@ -1,6 +1,8 @@
 #!/bin/sh
 # platform: host-agnostic
 set -eu
+# platform: 10.9 without the Command Line Tools (the on-mavericks guest) has only a stub git, and the gate reads the tree with git ls-files
+git --version >/dev/null 2>&1 || { echo "conventions-test: no working git here; the family gate needs one" >&2; exit 77; }
 . "$(dirname "$0")/../build/msc.sh"
 cd "$(dirname "$0")/.."
 fails=0
