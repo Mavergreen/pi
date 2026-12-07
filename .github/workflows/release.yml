@@ -2,7 +2,7 @@ name: release
 
 on:
   push:
-    branches: [main]
+    branches: ['**']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -48,11 +48,11 @@ jobs:
           full="$(sh "$SHIPYARD_SCRIPTS/release-version.sh" --product pi --mode "$mode")"
           minted=no; git rev-parse -q --verify "refs/tags/$full" >/dev/null && minted=yes
           rel=no
-          # spec: SKILL.md "Release workflow" -- only a push to main or an explicit dispatch publishes
+          # spec: SKILL.md "Release workflow" -- only a push to main or an explicit dispatch on main publishes
           case "$GITHUB_EVENT_NAME:$GITHUB_REF" in
             push:refs/heads/main)
               if [ "$mode" = local ] || [ "$minted" = no ]; then rel=yes; fi ;;
-            workflow_dispatch:*)
+            workflow_dispatch:refs/heads/main)
               if [ "$mode" = local ] || [ "$minted" = no ]; then
                 rel=yes
               else
