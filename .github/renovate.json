@@ -30,7 +30,7 @@
     },
     {
       "customType": "regex",
-      "description": "The clang22 build/build-addon.sh compiles Pi's 10.9 addon with: a Mavergreen/clang-22 release tag, bare. It is declared state: a bump rebuilds the shipped addon, and repackage-on-ingredient-bump.yml publishes it.",
+      "description": "The clang22 build/build-addon.sh compiles Pi's 10.9 addon with: a Mavergreen/clang-22 release tag, bare. It is declared state: a bump rebuilds the shipped addon, and the push that merges it publishes it.",
       "managerFilePatterns": [
         "/^components/clang22/version$/"
       ],
