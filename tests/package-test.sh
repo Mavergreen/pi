@@ -91,9 +91,10 @@ sh "$SHIPYARD_SCRIPTS/pkg_read.sh" expand "$P" "$X/e"
 sh "$PK/extract-component.sh" "$P" dev.mavergreen.pi "$X/root"
 T="$X/root/usr/local/mavergreen/pi"
 h_assert_eq "addon-source-id
+computer-use-macosx.js
 darwin-platform.node
 requires
-seed-version" "$(ls -A "$T/share/pi")" "share/pi holds the requires, the addon, its source id and the seed version, and none of build-addon's scratch"
+seed-version" "$(ls -A "$T/share/pi")" "share/pi holds the requires, the addon, its source id, the seed version and the MCP extension, and none of build-addon's scratch"
 h_assert_eq "$UV" "$(cat "$T/share/pi/seed-version")" "seed-version is UPSTREAM_VERSION"
 h_assert_ok cmp -s "$A/darwin-platform.node" "$T/share/pi/darwin-platform.node"
 h_assert_ok cmp -s "$A/addon-source-id" "$T/share/pi/addon-source-id"

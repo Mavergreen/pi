@@ -27,6 +27,7 @@ mk() {
   printf 'node24 https://example.invalid\n' > "$t/share/pi/requires"
   cp "$A/darwin-platform.node" "$A/addon-source-id" "$t/share/pi/"
   printf '%s\n' "$UV" > "$t/share/pi/seed-version"
+  printf 'export default function () {}\n' > "$t/share/pi/computer-use-macosx.js"
   printf '# readme\n' > "$t/share/doc/pi/README.md"
   printf 'license\n' > "$t/share/doc/pi/LICENSE"
   printf 'notice\n' > "$t/share/doc/pi/NOTICE"

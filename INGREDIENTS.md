@@ -11,6 +11,7 @@ Verified present before launch (`share/pi/requires`); a missing one fails with i
 - node24
 - fd
 - rg
+- computer-use-macosx: Pi's MCP server for driving the Mac. The launcher loads `share/pi/computer-use-macosx.js`, an extension that registers it for each session (as claude-code passes `--mcp-config`), so nothing is written to the user's files; an `mcp.json` entry of that name takes precedence, which is how a user turns it off.
 
 ## Build ingredients
 
@@ -22,9 +23,9 @@ Verified present before launch (`share/pi/requires`); a missing one fails with i
 | Sparkle, in the updater | shipyard's `fetch_sparkle_framework.sh`, pinned by hash there | ❌ untrackable here: shipyard owns that pin | follows shipyard |
 | clang22, the compiler `build/build-addon.sh` builds Pi's 10.9 addon with | `components/clang22/version`, a `Mavergreen/clang-22` release tag, verified against that release's `SHA256SUMS` by `fetch_clang22.sh` | ✅ custom manager, `github-releases` with `-mavericks.N` versioning | the addon is rebuilt with it; the push that bumps it publishes a `-mavericks.N+1` |
 | node24, CI only: the runtime `tests/smoke-mavericks.sh` loads the installed addon with in the 10.9 guest | `components/node24/version`, a `Mavergreen/nodejs-24` release tag | ✅ custom manager, `github-releases` with `-mavericks.N` versioning | CI tests against the new node24; nothing is shipped from it, so nothing republishes |
-| fd and rg, CI only: installed in the 10.9 guest before pi, which requires them | `components/fd/version`, `components/rg/version`, `Mavergreen/fd` and `Mavergreen/rg` release tags | ✅ custom managers, `github-releases` with `-mavericks.N` versioning | CI installs the new one; nothing is shipped from it, so nothing republishes |
+| fd, rg and computer-use-macosx, CI only: installed in the 10.9 guest before pi, which requires them | `components/fd/version`, `components/rg/version`, `components/computer-use-macosx/version`, their `Mavergreen/` release tags | ✅ custom managers, `github-releases` with `-mavericks.N` versioning (computer-use-macosx's dated `YYYYMMDD.N`) | CI installs the new one; nothing is shipped from it, so nothing republishes |
 
-The pi-tui source the addon is built from follows `UPSTREAM_VERSION`, and the rest comes with shipyard. `components/clang22/version` pins the compiler that builds the shipped addon, so it is declared state: the push that merges a bump publishes the rebuilt addon as `-mavericks.N+1` (shipyard's `release-decision.sh`). `components/node24`, `fd` and `rg` pin only what CI tests with, so they stay out of the declared state. A packaging-only release is a `workflow_dispatch` with `repackage`.
+The pi-tui source the addon is built from follows `UPSTREAM_VERSION`, and the rest comes with shipyard. `components/clang22/version` pins the compiler that builds the shipped addon, so it is declared state: the push that merges a bump publishes the rebuilt addon as `-mavericks.N+1` (shipyard's `release-decision.sh`). `components/node24`, `fd`, `rg` and `computer-use-macosx` pin only what CI tests with, so they stay out of the declared state. A packaging-only release is a `workflow_dispatch` with `repackage`.
 
 ## Versioning
 

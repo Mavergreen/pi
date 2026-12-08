@@ -62,6 +62,7 @@ release_all() {
   pub nodejs-24 nodejs-24.21.0-mavericks.1.pkg node24.xml build-info-cross.txt
   pub fd fd-10.5.0-mavericks.1.pkg fd.xml build-info-native.txt
   pub rg rg-15.2.0-mavericks.1.pkg rg.xml build-info-native.txt
+  pub computer-use-macosx computer-use-macosx-20261202.1.pkg computer-use-macosx.xml computer-use-macosx-20261202.1-macos-x86_64.tar.gz
   pub pi pi-1.1.0-mavericks.1.pkg pi.xml install.sh
 }
 installed() {
@@ -83,11 +84,12 @@ ALL="sudo -v
 install nodejs-24.21.0-mavericks.1.pkg payload nodejs-24.21.0-mavericks.1.pkg
 install fd-10.5.0-mavericks.1.pkg payload fd-10.5.0-mavericks.1.pkg
 install rg-15.2.0-mavericks.1.pkg payload rg-15.2.0-mavericks.1.pkg
+install computer-use-macosx-20261202.1.pkg payload computer-use-macosx-20261202.1.pkg
 install pi-1.1.0-mavericks.1.pkg payload pi-1.1.0-mavericks.1.pkg"
 
 fresh; run
 h_assert_eq 0 "$rc" "a fresh install succeeds: $out"
-h_assert_eq "$ALL" "$log" "installs all four, in order, after one sudo -v"
+h_assert_eq "$ALL" "$log" "installs all five, in order, after one sudo -v"
 h_assert_eq "$DONE" "$last" "ends saying to open a new Terminal window, then run pi"
 h_assert_eq "" "$(tmp_left)" "the temp dir is removed after success"
 
@@ -95,7 +97,7 @@ fresh; H_NOPASSWD=1; export H_NOPASSWD; run; unset H_NOPASSWD
 h_assert_eq 0 "$rc" "an administrator whose sudo needs no password installs without a tty: $out"
 h_assert_eq "sudo -n true
 ${ALL#sudo -v
-}" "$log" "passwordless sudo installs all four without sudo -v, which wants a tty even then"
+}" "$log" "passwordless sudo installs all five without sudo -v, which wants a tty even then"
 case "$out" in *"needs an administrator's password"*) h_assert_eq "no password note" "$out" "passwordless sudo is not told it needs a password" ;; esac
 
 fresh; installed node24 24.21.0-mavericks.1; installed rg 15.1.0-mavericks.2; run
@@ -103,12 +105,13 @@ h_assert_eq 0 "$rc" "an update succeeds: $out"
 h_assert_eq "sudo -v
 install fd-10.5.0-mavericks.1.pkg payload fd-10.5.0-mavericks.1.pkg
 install rg-15.2.0-mavericks.1.pkg payload rg-15.2.0-mavericks.1.pkg
+install computer-use-macosx-20261202.1.pkg payload computer-use-macosx-20261202.1.pkg
 install pi-1.1.0-mavericks.1.pkg payload pi-1.1.0-mavericks.1.pkg" "$log" "skips the product whose manifest records the release's version, matched by its short name, not its pkg's"
 h_assert_contains "$out" "node24 24.21.0-mavericks.1 is already installed" "names the product it skips"
 
 fresh
 installed node24 24.21.0-mavericks.1; installed fd 10.5.0-mavericks.1
-installed rg 15.2.0-mavericks.1; installed pi 1.1.0-mavericks.1
+installed rg 15.2.0-mavericks.1; installed computer-use-macosx 20261202.1; installed pi 1.1.0-mavericks.1
 run
 h_assert_eq 0 "$rc" "an up-to-date system succeeds: $out"
 h_assert_eq "" "$log" "nothing to install asks for no password"
@@ -210,7 +213,7 @@ h_assert_eq "" "$(tmp_left)" "the temp dir is removed after a fetch failure"
 fresh
 rc=0; out="$(cat "$I" | sh 2>&1)" || rc=$?; log="$(cat "$H/run.log")"; last="$(printf '%s\n' "$out" | tail -n 1)"
 h_assert_eq 0 "$rc" "works when piped into sh: $out"
-h_assert_eq "$ALL" "$log" "piped into sh, installs all four in order"
+h_assert_eq "$ALL" "$log" "piped into sh, installs all five in order"
 h_assert_eq "$DONE" "$last" "piped into sh, ends saying what to do next"
 h_assert_eq "" "$(tmp_left)" "piped into sh, the temp dir is removed"
 

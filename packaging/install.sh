@@ -1,7 +1,7 @@
 #!/bin/sh
 # platform: macOS-only -- installs .pkg products with /usr/sbin/installer on Mac OS X 10.9
 #   usage: curl -fsSL https://github.com/Mavergreen/pi/releases/latest/download/install.sh | sh
-#          Installs or updates node24, fd, rg and Pi for Mavericks, in that order, each from its
+#          Installs or updates node24, fd, rg, computer-use-macosx and Pi for Mavericks, in that order, each from its
 #          repo's latest release. MAVERGREEN_RELEASES overrides the base URL that holds
 #          <repo>/releases/latest/download/; MAVERGREEN_INSTALL_ROOT prefixes /usr/local/mavergreen
 #          when reading what is already installed.
@@ -28,7 +28,7 @@ main() {
   trap 'exit 143' TERM
 
   plan=""
-  for triple in node24:nodejs-24:nodejs fd:fd:fd rg:rg:rg pi:pi:pi; do
+  for triple in node24:nodejs-24:nodejs fd:fd:fd rg:rg:rg computer-use-macosx:computer-use-macosx:computer-use-macosx pi:pi:pi; do
     short="${triple%%:*}"; rest="${triple#*:}"; repo="${rest%%:*}"; prefix="${rest#*:}"
     url="$base/$repo/releases/latest/download"
     sums="$tmp/$repo.SHA256SUMS"

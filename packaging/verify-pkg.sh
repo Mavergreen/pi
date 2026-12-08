@@ -25,13 +25,13 @@ needx() { need "$1"; [ -x "$1" ] || { echo "verify-pkg: ${1#"$root"/} is not exe
 needx "$t/bin/pi"
 for m in lib select stage addon env; do need "$t/libexec/pi/$m.sh"; done
 need "$t/mavergreen.plist"
-for f in requires darwin-platform.node addon-source-id seed-version; do need "$t/share/pi/$f"; done
+for f in requires darwin-platform.node addon-source-id seed-version computer-use-macosx.js; do need "$t/share/pi/$f"; done
 for f in LICENSE NOTICE README.md; do need "$t/share/doc/pi/$f"; done
 need "$root/$app"
 for f in $(ls -A "$t/share/pi"); do
   case "$f" in
-    requires|darwin-platform.node|addon-source-id|seed-version) ;;
-    *) echo "verify-pkg: share/pi holds $f, which is none of requires, darwin-platform.node, addon-source-id and seed-version" >&2; exit 1 ;;
+    requires|darwin-platform.node|addon-source-id|seed-version|computer-use-macosx.js) ;;
+    *) echo "verify-pkg: share/pi holds $f, which is none of requires, darwin-platform.node, addon-source-id, seed-version and computer-use-macosx.js" >&2; exit 1 ;;
   esac
 done
 for f in darwin-platform.node addon-source-id; do

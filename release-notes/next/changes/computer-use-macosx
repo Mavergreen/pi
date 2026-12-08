@@ -1,0 +1,1 @@
+Pi now gets the computer-use-macosx MCP server in every session, so it can see and drive your Mac. An mcp.json entry of that name overrides it.

@@ -164,7 +164,7 @@ jobs:
           path: ${{ env.BUILD }}/dist/*
 
   # spec: SKILL.md "Acceptance on real 10.9" -- this run's pkg, installed in a stock 10.9.5 guest over the
-  #       pinned node24, fd and rg it requires, and run; a skip (77) fails here
+  #       pinned node24, fd, rg and computer-use-macosx it requires, and run; a skip (77) fails here
   on-mavericks:
     needs: [version-check, build]
     runs-on: ubuntu-latest
@@ -192,9 +192,11 @@ jobs:
           n="$(tr -d '[:space:]' < components/node24/version)"
           f="$(tr -d '[:space:]' < components/fd/version)"
           r="$(tr -d '[:space:]' < components/rg/version)"
+          c="$(tr -d '[:space:]' < components/computer-use-macosx/version)"
           fetch nodejs-24 "$n" "nodejs-$n.pkg"
           fetch fd "$f" "fd-$f.pkg"
           fetch rg "$r" "rg-$r.pkg"
+          fetch computer-use-macosx "$c" "computer-use-macosx-$c.pkg"
           cp -R "$SHIPYARD_SCRIPTS" .shipyard-scripts
           git log -1 --format=%ct > deps/source-date-epoch
           ls deps dist
@@ -209,7 +211,7 @@ jobs:
           run: |
             set -eu
             sw_vers
-            for p in deps/nodejs-*.pkg deps/fd-*.pkg deps/rg-*.pkg "dist/pi-$PI_EXPECT_VERSION.pkg"; do
+            for p in deps/nodejs-*.pkg deps/fd-*.pkg deps/rg-*.pkg deps/computer-use-macosx-*.pkg "dist/pi-$PI_EXPECT_VERSION.pkg"; do
               sudo installer -pkg "$p" -target /
             done
             export PATH="/usr/local/mavergreen/bin:$PATH"

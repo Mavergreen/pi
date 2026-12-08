@@ -10,7 +10,7 @@ V=1.1.0
 PKG=@earendil-works/pi-coding-agent
 REAL_NODE=/usr/local/mavergreen/node24/bin/node
 
-for s in node24 fd rg; do mkdir -p "$MG/$s"; : > "$MG/$s/mavergreen.plist"; done
+for s in node24 fd rg computer-use-macosx; do mkdir -p "$MG/$s"; : > "$MG/$s/mavergreen.plist"; done
 mkdir -p "$MG/node24/bin"
 printf '%s\n' "$V" > "$T/share/pi/seed-version"
 cat > "$MG/node24/bin/node" <<EOF2
