@@ -1,6 +1,6 @@
 #!/bin/sh
 # platform: macOS-only -- exercises the INSTALLED pi pkg on Mac OS X 10.9 (the on-mavericks job's guest)
-#   usage: PI_EXPECT_VERSION=<version> sh tests/smoke-mavericks.sh
+#   usage: PI_EXPECT_VERSION=<version> [PI_STANDALONE_ARCHIVE=<pi-version-macos-x86_64.tar.gz>] sh tests/smoke-mavericks.sh
 #          Exits 77 without PI_EXPECT_VERSION (nothing to check against); the on-mavericks job sets it
 #          and fails on 77.
 set -eu
@@ -30,6 +30,15 @@ help="$("$MG/bin/pi" --help 2>&1)" || :
 pis="$(printf '%s\n' "$help" | sed -n '/^Commands:/,/^$/p' | sed -n 's/^  pi \([a-z][a-z-]*\) .*/\1/p' | sort -u | tr '\n' ' ')"
 ours="$(sed -n 's/^    \([a-z|]*\)) ;;$/\1/p' "$T/bin/pi" | tr '|' '\n' | sort -u | tr '\n' ' ')"
 h_assert_eq "$pis" "$ours" "the launcher's subcommand list is this Pi's"
+
+# spec: SKILL.md "Standalone archive" -- unpacked anywhere, the archive's pi runs over the installed requires
+if [ -n "${PI_STANDALONE_ARCHIVE:-}" ]; then
+  mkdir -p "$H/un packed"
+  tar -xzf "$PI_STANDALONE_ARCHIVE" -C "$H/un packed"
+  rc=0; out="$("$H/un packed/pi-$PI_EXPECT_VERSION/bin/pi" --version 2>&1)" || rc=$?
+  h_assert_eq 0 "$rc" "the standalone archive's pi --version runs, unpacked under a path with a space: $out"
+  h_assert_contains "$out" "$seed" "the standalone archive's pi --version names the seeded Pi"
+fi
 
 rc=0; out="$(/usr/local/bin/mavergreen check 2>&1)" || rc=$?
 h_assert_eq 0 "$rc" "mavergreen check finds the installed products consistent: $out"

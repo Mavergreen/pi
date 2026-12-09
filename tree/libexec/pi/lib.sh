@@ -20,12 +20,31 @@ pi_resolve() {
   printf '%s/%s\n' "$_pi_rd" "$(basename "$_pi_rp")"
 }
 
+# spec: SKILL.md "Standalone archive" -- the pkg installs Pi beside its requires, so they are its siblings; the
+#       standalone archive, unpacked anywhere and holding no manifest, finds them where their own pkgs put them.
+#       Each prefix is named whole, so check-standalone-archive.sh can hold every one to Pi's requires.
+pi_require_dir() {
+  if [ -f "$PI_TREE/mavergreen.plist" ]; then
+    printf '%s/%s\n' "$PI_MG" "$1"
+    return 0
+  fi
+  case "$1" in
+    node24) echo /usr/local/mavergreen/node24 ;;
+    fd) echo /usr/local/mavergreen/fd ;;
+    rg) echo /usr/local/mavergreen/rg ;;
+    computer-use-macosx) echo /usr/local/mavergreen/computer-use-macosx ;;
+    *) return 1 ;;
+  esac
+}
+
 pi_init() {
   case "${HOME-}" in /*[!/.]*) ;; *) pi_die "HOME must be an absolute path other than / (it is '${HOME-}')" ;; esac
   _pi_p="$(pi_resolve "$1")" || exit 1
   _pi_d="$(dirname "$_pi_p")"
   PI_TREE="$(dirname "$_pi_d")"
   PI_MG="$(dirname "$PI_TREE")"
+  PI_NODE24="$(pi_require_dir node24)" && PI_FD="$(pi_require_dir fd)" && PI_RG="$(pi_require_dir rg)" \
+    && PI_CUM="$(pi_require_dir computer-use-macosx)" || pi_die "cannot locate Pi's requires"
   PI_STATE="$HOME/Library/Application Support/dev.mavergreen.pi"
   # spec: Pi 1.1.0 dist/config.js getAgentDir and dist/utils/paths.js normalizePath -- `~` and `~/...` mean HOME
   PI_AGENT_DIR="${PI_CODING_AGENT_DIR-}"

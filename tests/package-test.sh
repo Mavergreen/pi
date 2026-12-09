@@ -80,6 +80,13 @@ case "$out" in *uncommitted*) h_assert_eq "no warning" "$out" "a committed tree/
 P="$H/dist/pi-$V.pkg"
 [ -f "$P" ] || { echo "FAIL: no $P" >&2; exit 1; }
 
+# spec: SKILL.md "Standalone archive" -- the archive beside the pkg, which is derived from it
+SA="$H/dist/pi-$V-macos-x86_64.tar.gz"
+h_assert_ok test -f "$SA"
+SX="$H/sx"; mkdir -p "$SX"; tar -xzf "$SA" -C "$SX"
+h_assert_eq "pi-$V" "$(ls -A "$SX")" "the archive's one top directory is pi-VERSION"
+h_assert_eq "bin libexec share" "$(ls "$SX/pi-$V" | tr '\n' ' ' | sed 's/ $//')" "the archive's tree has no manifest and no updater"
+
 rc=0; vout="$(sh "$PK/verify-pkg.sh" "$P" "$A" 2>&1)" || rc=$?
 h_assert_eq 0 "$rc" "verify-pkg accepts what build-pkg built: $vout"
 rc=0; iout="$(sh "$SHIPYARD_SCRIPTS/assert_pkg_installs_in_place.sh" "$P" 2>&1)" || rc=$?
@@ -106,6 +113,10 @@ h_assert_contains "$(cat "$T/share/doc/pi/NOTICE")" "Copyright (c) 2025 Mario Ze
 h_assert_eq "addon.sh env.sh lib.sh select.sh stage.sh" "$(ls "$T/libexec/pi" | tr '\n' ' ' | sed 's/ $//')" "libexec/pi holds the launcher's modules"
 h_assert_ok test -x "$T/bin/pi"
 h_assert_eq "bin libexec mavergreen.plist share" "$(ls "$T" | tr '\n' ' ' | sed 's/ $//')" "the tree holds bin, libexec, share and the manifest"
+rc=0; dout="$(cd "$SX/pi-$V" && find . ! -type d | sort > "$H/sa.list" && cd "$T" && find . ! -type d ! -name mavergreen.plist | sort | diff "$H/sa.list" - 2>&1)" || rc=$?
+h_assert_eq 0 "$rc" "the pkg's tree is the archive's, plus the manifest: $dout"
+rc=0; cout="$(sh "$SHIPYARD_SCRIPTS/check-standalone-archive.sh" --repo "$R" --plist "$T/mavergreen.plist" "$SA" 2>&1)" || rc=$?
+h_assert_eq 0 "$rc" "check-standalone-archive accepts the archive, naming only Pi's requires' prefixes: $cout"
 pb() { sh "$SHIPYARD_SCRIPTS/pkg_read.sh" plist "$X/e" "$1" 2>/dev/null || echo "<no $1>"; }
 h_assert_eq pi "$(pb product)" "the manifest names product pi"
 h_assert_eq "Mavericks Pi" "$(pb name)" "the manifest names it Mavericks Pi"
@@ -144,7 +155,7 @@ printf '# a local edit\n' >> "$R/tree/bin/pi"
 : > "$R/tree/untracked"
 rc=0; out="$(bp "$H/dist2/pi.pkg" 2>&1)" || rc=$?
 h_assert_eq 0 "$rc" "a tree/ with uncommitted changes still builds: $out"
-h_assert_contains "$out" "build-pkg: tree/ has uncommitted changes, which this package leaves out (it stages tree/ as committed at HEAD)" "and warns that they are not in the package"
+h_assert_contains "$out" "build-standalone: tree/ has uncommitted changes, which this archive leaves out (it stages tree/ as committed at HEAD)" "and warns that they are not in the archive, nor the pkg derived from it"
 mkdir "$X/root2"
 sh "$PK/extract-component.sh" "$H/dist2/pi.pkg" dev.mavergreen.pi "$X/root2"
 h_assert_ok cmp -s "$H/committed-pi" "$X/root2/usr/local/mavergreen/pi/bin/pi"

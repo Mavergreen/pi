@@ -64,6 +64,14 @@ release_all() {
   pub rg rg-15.2.0-mavericks.1.pkg rg.xml build-info-native.txt
   pub computer-use-macosx computer-use-macosx-20261202.1.pkg computer-use-macosx.xml computer-use-macosx-20261202.1-macos-x86_64.tar.gz
   pub pi pi-1.1.0-mavericks.1.pkg pi.xml install.sh
+  archive pi-1.1.0-mavericks.1
+}
+archive() {
+  _d="$REL/pi/releases/latest/download"
+  rm -rf "$H/sa" "$_d"/pi-*-macos-x86_64.tar.gz; mkdir -p "$H/sa/$1/bin"
+  printf '#!/bin/sh\necho %s\n' "$1" > "$H/sa/$1/bin/pi"; chmod +x "$H/sa/$1/bin/pi"
+  (cd "$H/sa" && tar -czf "$_d/$1-macos-x86_64.tar.gz" "$1")
+  (cd "$_d" && rm -f SHA256SUMS && shasum -a 256 $(ls | grep -v '^SHA256SUMS$') > SHA256SUMS)
 }
 installed() {
   _p="$MAVERGREEN_INSTALL_ROOT/usr/local/mavergreen/$1/mavergreen.plist"
@@ -72,26 +80,71 @@ installed() {
   /usr/libexec/PlistBuddy -c "Add :version string $2" "$_p" >/dev/null
 }
 fresh() {
-  rm -rf "$MAVERGREEN_INSTALL_ROOT/usr/local/mavergreen" "$H/run.log"
+  rm -rf "$MAVERGREEN_INSTALL_ROOT/usr/local/mavergreen" "$H/run.log" "$HOME/.local"
   : > "$H/run.log"
   release_all
 }
-run() { rc=0; out="$(sh "$I" 2>&1)" || rc=$?; log="$(cat "$H/run.log")"; last="$(printf '%s\n' "$out" | tail -n 1)"; }
-DONE="Pi for Mavericks: done. Open a new Terminal window, then run pi."
+run() { rc=0; out="$(sh "$I" "$@" 2>&1)" || rc=$?; log="$(cat "$H/run.log")"; last="$(printf '%s\n' "$out" | tail -n 1)"; }
+DONE="Pi for Mavericks: done. Add ~/.local/bin to your PATH, or run $HOME/.local/bin/pi."
+DONEP="Pi for Mavericks: done. Open a new Terminal window, then run pi."
+SHARE="$HOME/.local/share/pi"
 tmp_left() { ls -A "$H/tmp"; }
 
 ALL="sudo -v
 install nodejs-24.21.0-mavericks.1.pkg payload nodejs-24.21.0-mavericks.1.pkg
 install fd-10.5.0-mavericks.1.pkg payload fd-10.5.0-mavericks.1.pkg
 install rg-15.2.0-mavericks.1.pkg payload rg-15.2.0-mavericks.1.pkg
-install computer-use-macosx-20261202.1.pkg payload computer-use-macosx-20261202.1.pkg
+install computer-use-macosx-20261202.1.pkg payload computer-use-macosx-20261202.1.pkg"
+ALLP="$ALL
 install pi-1.1.0-mavericks.1.pkg payload pi-1.1.0-mavericks.1.pkg"
 
 fresh; run
 h_assert_eq 0 "$rc" "a fresh install succeeds: $out"
-h_assert_eq "$ALL" "$log" "installs all five, in order, after one sudo -v"
-h_assert_eq "$DONE" "$last" "ends saying to open a new Terminal window, then run pi"
+h_assert_eq "$ALL" "$log" "installs the four requires' pkgs, in order, after one sudo -v, and no pkg of Pi's"
+h_assert_eq "pi-1.1.0-mavericks.1" "$(readlink "$SHARE/current")" "current points at the unpacked archive"
+h_assert_eq "pi-1.1.0-mavericks.1" "$("$HOME/.local/bin/pi")" "~/.local/bin/pi runs current's launcher"
+h_assert_eq "current pi-1.1.0-mavericks.1" "$(ls -A "$SHARE" | tr '\n' ' ' | sed 's/ $//')" "the share holds the release and current, and no scratch"
+h_assert_eq "$DONE" "$last" "ends saying to put ~/.local/bin on PATH, or run the link"
 h_assert_eq "" "$(tmp_left)" "the temp dir is removed after success"
+
+installed node24 24.21.0-mavericks.1; installed fd 10.5.0-mavericks.1
+installed rg 15.2.0-mavericks.1; installed computer-use-macosx 20261202.1
+: > "$H/run.log"; run
+h_assert_eq 0 "$rc" "a second run succeeds: $out"
+h_assert_eq "" "$log" "a second run installs nothing"
+h_assert_contains "$out" "pi 1.1.0-mavericks.1 is already installed in $SHARE" "and says Pi is already there"
+
+archive pi-1.2.0-mavericks.1; : > "$H/run.log"; run
+h_assert_eq 0 "$rc" "an update of the archive succeeds: $out"
+h_assert_eq "pi-1.2.0-mavericks.1" "$("$HOME/.local/bin/pi")" "the link runs the new release"
+h_assert_eq "current pi-1.2.0-mavericks.1" "$(ls -A "$SHARE" | tr '\n' ' ' | sed 's/ $//')" "the older release is removed"
+
+fresh; mkdir -p "$HOME/.local/bin"; printf 'mine\n' > "$HOME/.local/bin/pi"; run
+h_assert_eq 0 "$rc" "a foreign ~/.local/bin/pi does not stop the install: $out"
+h_assert_eq "mine" "$(cat "$HOME/.local/bin/pi")" "a file the installer did not make is left alone"
+h_assert_contains "$out" "is not a link this installer made" "and says so"
+
+fresh; _op="$PATH"; PATH="$HOME/.local/bin:$PATH"; run; PATH="$_op"
+h_assert_eq "Pi for Mavericks: done. Run pi." "$last" "with ~/.local/bin on PATH, it says to run pi"
+
+fresh; run --pkg
+h_assert_eq 0 "$rc" "--pkg succeeds: $out"
+h_assert_eq "$ALLP" "$log" "--pkg installs all five pkgs, in order, after one sudo -v"
+h_assert_eq "$DONEP" "$last" "--pkg ends saying to open a new Terminal window, then run pi"
+h_assert_ok test ! -e "$SHARE"
+
+for _a in --bogus "--pkg --pkg" -h; do
+  fresh; run $_a
+  h_assert_eq 2 "$rc" "install.sh $_a exits 2"
+  h_assert_eq "usage: install.sh [--pkg]" "$out" "install.sh $_a prints the usage"
+  h_assert_eq "" "$log" "install.sh $_a installs nothing"
+done
+
+fresh; printf 'tampered\n' >> "$REL/pi/releases/latest/download/pi-1.1.0-mavericks.1-macos-x86_64.tar.gz"; run
+h_assert_eq 1 "$rc" "a tampered archive fails"
+h_assert_contains "$out" "pi-1.1.0-mavericks.1-macos-x86_64.tar.gz does not match" "the mismatch names the archive"
+h_assert_eq "" "$log" "a tampered archive is found before anything is installed"
+h_assert_ok test ! -e "$SHARE/current"
 
 fresh; H_NOPASSWD=1; export H_NOPASSWD; run; unset H_NOPASSWD
 h_assert_eq 0 "$rc" "an administrator whose sudo needs no password installs without a tty: $out"
@@ -105,17 +158,20 @@ h_assert_eq 0 "$rc" "an update succeeds: $out"
 h_assert_eq "sudo -v
 install fd-10.5.0-mavericks.1.pkg payload fd-10.5.0-mavericks.1.pkg
 install rg-15.2.0-mavericks.1.pkg payload rg-15.2.0-mavericks.1.pkg
-install computer-use-macosx-20261202.1.pkg payload computer-use-macosx-20261202.1.pkg
-install pi-1.1.0-mavericks.1.pkg payload pi-1.1.0-mavericks.1.pkg" "$log" "skips the product whose manifest records the release's version, matched by its short name, not its pkg's"
+install computer-use-macosx-20261202.1.pkg payload computer-use-macosx-20261202.1.pkg" "$log" "skips the product whose manifest records the release's version, matched by its short name, not its pkg's"
 h_assert_contains "$out" "node24 24.21.0-mavericks.1 is already installed" "names the product it skips"
 
 fresh
 installed node24 24.21.0-mavericks.1; installed fd 10.5.0-mavericks.1
 installed rg 15.2.0-mavericks.1; installed computer-use-macosx 20261202.1; installed pi 1.1.0-mavericks.1
-run
+run; : > "$H/run.log"; run
 h_assert_eq 0 "$rc" "an up-to-date system succeeds: $out"
+h_assert_contains "$out" "Pi's pkg is installed too" "says the pkg's pi and the archive's both exist"
 h_assert_eq "" "$log" "nothing to install asks for no password"
 h_assert_eq "$DONE" "$last" "an up-to-date run still ends saying what to do next"
+: > "$H/run.log"; run --pkg
+h_assert_eq "" "$log" "--pkg: nothing to install asks for no password"
+h_assert_contains "$out" "everything is up to date" "--pkg says everything is up to date"
 
 HAND="$MAVERGREEN_INSTALL_ROOT/usr/local/mavergreen/node24/lib/node_modules/@earendil-works/pi-coding-agent"
 fresh; installed node24 24.21.0-mavericks.1; mkdir -p "$HAND"; run
@@ -161,7 +217,7 @@ chmod +x "$H/bin/curl"; hash -r
 fresh; : > "$H/curl.log"; run
 h_assert_eq 0 "$rc" "install with a logging curl succeeds: $out"
 _n="$(grep -c . "$H/curl.log" || :)"; _p="$(grep -c -F -e '--proto-redir =https' "$H/curl.log" || :)"
-h_assert_ok test "$_n" -ge 8
+h_assert_ok test "$_n" -ge 10
 h_assert_eq "$_n" "$_p" "every curl call restricts redirects to https"
 rm "$H/bin/curl"; hash -r
 
@@ -196,13 +252,15 @@ h_assert_eq 1 "$rc" "a release with no matching pkg fails"
 h_assert_contains "$out" "nodejs-24: its latest release lists no nodejs-<version>.pkg" "the failure names the repo and the pkg it looked for"
 h_assert_eq "" "$log" "no matching pkg installs nothing"
 
-fresh
 _d="$REL/pi/releases/latest/download"
-{ grep -v "\.pkg$" "$_d/SHA256SUMS"; printf "%s extra\n" "$(grep "\.pkg$" "$_d/SHA256SUMS")"; } > "$_d/SHA256SUMS.new"; mv "$_d/SHA256SUMS.new" "$_d/SHA256SUMS"
-run
-h_assert_eq 1 "$rc" "a SHA256SUMS line with an extra field does not match"
-h_assert_contains "$out" "pi:" "the failure names the repo"
-h_assert_eq "" "$log" "an extra-field line installs nothing"
+for _x in '\.tar\.gz$:' '\.pkg$:--pkg'; do
+  fresh
+  { grep -v "${_x%%:*}" "$_d/SHA256SUMS"; printf "%s extra\n" "$(grep "${_x%%:*}" "$_d/SHA256SUMS")"; } > "$_d/SHA256SUMS.new"; mv "$_d/SHA256SUMS.new" "$_d/SHA256SUMS"
+  run ${_x#*:}
+  h_assert_eq 1 "$rc" "a SHA256SUMS line with an extra field does not match (${_x%%:*})"
+  h_assert_contains "$out" "pi:" "the failure names the repo"
+  h_assert_eq "" "$log" "an extra-field line installs nothing"
+done
 
 fresh; rm "$REL/rg/releases/latest/download/SHA256SUMS"; run
 h_assert_eq 1 "$rc" "a release without SHA256SUMS fails"
@@ -213,13 +271,17 @@ h_assert_eq "" "$(tmp_left)" "the temp dir is removed after a fetch failure"
 fresh
 rc=0; out="$(cat "$I" | sh 2>&1)" || rc=$?; log="$(cat "$H/run.log")"; last="$(printf '%s\n' "$out" | tail -n 1)"
 h_assert_eq 0 "$rc" "works when piped into sh: $out"
-h_assert_eq "$ALL" "$log" "piped into sh, installs all five in order"
+h_assert_eq "$ALL" "$log" "piped into sh, installs the four requires in order"
+h_assert_eq "pi-1.1.0-mavericks.1" "$(readlink "$SHARE/current")" "piped into sh, unpacks the archive"
 h_assert_eq "$DONE" "$last" "piped into sh, ends saying what to do next"
 h_assert_eq "" "$(tmp_left)" "piped into sh, the temp dir is removed"
+fresh
+rc=0; out="$(cat "$I" | sh -s -- --pkg 2>&1)" || rc=$?; log="$(cat "$H/run.log")"
+h_assert_eq "$ALLP" "$log" "piped into sh -s -- --pkg, installs all five pkgs in order"
 
-_rq="$(sed 's/ .*//' "$H_REPO/tree/share/pi/requires" | tr '\n' ' ')pi"
-_is="$(sed -n 's/^ *for triple in \(.*\); do$/\1/p' "$I" | tr ' ' '\n' | sed 's/:.*//' | tr '\n' ' ' | sed 's/ $//')"
-h_assert_eq "$_rq" "$_is" "install.sh installs exactly what the pkg requires, in the same order, then pi"
+_rq="$(sed 's/ .*//' "$H_REPO/tree/share/pi/requires" | tr '\n' ' ' | sed 's/ $//')"
+_is="$(sed -n 's/^ *triples="\(.*\)"$/\1/p' "$I" | tr ' ' '\n' | sed 's/:.*//' | tr '\n' ' ' | sed 's/ $//')"
+h_assert_eq "$_rq" "$_is" "install.sh installs exactly what the pkg requires, in the same order"
 
 W="$H_REPO/.github/workflows/release.yml"
 _wc="$(grep -n -F 'cp packaging/install.sh "$BUILD/dist/install.sh"' "$W" | head -n 1 | cut -d: -f1)"

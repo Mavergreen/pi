@@ -102,7 +102,7 @@ jobs:
       - name: Locate the build
         run: echo "BUILD=${MAVERICKS_BUILD_ROOT:-${TMPDIR:-/tmp}/mm-build}/$(basename "$PWD")-x86_64" >> "$GITHUB_ENV"
 
-      - name: Package the .pkg
+      - name: Package the standalone archive and the .pkg derived from it
         run: sh packaging/build-pkg.sh "$BUILD" "$ADDON" "${{ needs.version-check.outputs.version }}" "$BUILD/dist/pi-${{ needs.version-check.outputs.version }}.pkg"
 
       - name: The package carries the launcher, the updater, the built addon and the seed version
@@ -116,7 +116,8 @@ jobs:
           set -eu
           VER="${{ needs.version-check.outputs.version }}"
           sh "$SHIPYARD_SCRIPTS/release-notes.sh" --tag "$VER" --version "$VER" \
-            --product Pi --min-os 10.9.5 --out "$BUILD/dist/RELEASE_NOTES.md"
+            --product Pi --min-os 10.9.5 --standalone "$BUILD/dist/pi-$VER-macos-x86_64.tar.gz" \
+            --out "$BUILD/dist/RELEASE_NOTES.md"
       - name: Record the declared state in the notes
         if: needs.version-check.outputs.publish == 'yes'
         run: |
@@ -205,9 +206,10 @@ jobs:
         uses: Mavergreen/mavericks-vm@v1
         env:
           PI_EXPECT_VERSION: ${{ needs.version-check.outputs.version }}
+          PI_STANDALONE_ARCHIVE: dist/pi-${{ needs.version-check.outputs.version }}-macos-x86_64.tar.gz
         with:
           image-key: ${{ secrets.MAVERICKS_VM_KEY }}
-          envs: 'PI_EXPECT_VERSION'
+          envs: 'PI_EXPECT_VERSION PI_STANDALONE_ARCHIVE'
           run: |
             set -eu
             sw_vers

@@ -1,0 +1,1 @@
+Pi now ships a standalone archive, and install.sh unpacks it into your home directory by default; pass --pkg to install the pkg and its updater instead.

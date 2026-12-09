@@ -19,6 +19,8 @@ h_setup() {
   _h_mg="$H/root/usr/local/mavergreen"
   mkdir -p "$_h_mg" "$H/home" "$H/bin"
   cp -R "$H_REPO/tree" "$_h_mg/pi"
+  # spec: tree/libexec/pi/lib.sh pi_require_dir -- the copied tree stands for the pkg install, which has a manifest
+  : > "$_h_mg/pi/mavergreen.plist"
   HOME="$H/home"
   export HOME
 }

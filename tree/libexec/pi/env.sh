@@ -49,11 +49,11 @@ pi_setup_env() {
   export PI_MANAGED_INSTALL_ROOT
   # platform: node24/bin serves pi's `#!/usr/bin/env node` shebang and npm during `pi update`
   _pi_e1="$PI_TREE/bin"
-  _pi_e2="$PI_MG/node24/bin"
+  _pi_e2="$PI_NODE24/bin"
   # spec: .superpowers/specs/2026-10-09-mavergreen-pi-design.md, "Why the helper wiring works (fd/rg)" -- the
   #       helpers' bins go last on PATH, Pi's fallback when ~/.pi/agent/bin is not wired
-  _pi_e3="$PI_MG/fd/bin"
-  _pi_e4="$PI_MG/rg/bin"
+  _pi_e3="$PI_FD/bin"
+  _pi_e4="$PI_RG/bin"
   _pi_rest=""
   _pi_oifs="$IFS"
   case "$-" in *f*) _pi_nf=1 ;; *) _pi_nf=0; set -f ;; esac
@@ -66,7 +66,7 @@ pi_setup_env() {
   [ "$_pi_nf" -eq 1 ] || set +f
   PATH="$_pi_e1:$_pi_e2${_pi_rest:+:$_pi_rest}:$_pi_e3:$_pi_e4"
   export PATH
-  pi_ensure_helper fd "$PI_MG/fd/bin/fd" || true
-  pi_ensure_helper rg "$PI_MG/rg/bin/rg" || true
+  pi_ensure_helper fd "$PI_FD/bin/fd" || true
+  pi_ensure_helper rg "$PI_RG/bin/rg" || true
   return 0
 }

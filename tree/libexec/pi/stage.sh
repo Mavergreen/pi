@@ -97,7 +97,7 @@ pi__stage_fail() {
 
 # spec: ref/install.sh validate_managed_install_artifacts
 pi__validate() {
-  "$PI_MG/node24/bin/node" - "$1" "$2" "$PI_PACKAGE" "$3" <<'NODE'
+  "$PI_NODE24/bin/node" - "$1" "$2" "$PI_PACKAGE" "$3" <<'NODE'
 const fs = require("node:fs");
 const packageJson = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
 const packageLock = JSON.parse(fs.readFileSync(process.argv[3], "utf8"));
@@ -125,7 +125,7 @@ NODE
 pi__stage_release() {
   _pi_sv="$1"
   _pi_rel="$PI_MROOT/releases/$_pi_sv"
-  _pi_nb="$PI_MG/node24/bin"
+  _pi_nb="$PI_NODE24/bin"
   for _pi_sd in "$PI_MROOT"/staging/update-*; do
     if [ -e "$_pi_sd" ] || [ -L "$_pi_sd" ]; then rm -rf "$_pi_sd"; fi
   done

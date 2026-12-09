@@ -22,7 +22,8 @@ pi_init "$0"
 [ -f "$PI_TREE/share/pi/requires" ] || pi_die "missing $PI_TREE/share/pi/requires"
 while read -r _pi_short _pi_url || [ -n "$_pi_short" ]; do
   [ -n "$_pi_short" ] || continue
-  [ -f "$PI_MG/$_pi_short/mavergreen.plist" ] || pi_die "$_pi_short is not installed; get it from $_pi_url"
+  _pi_rd="$(pi_require_dir "$_pi_short")" || pi_die "share/pi/requires names $_pi_short, which this launcher cannot locate"
+  [ -f "$_pi_rd/mavergreen.plist" ] || pi_die "$_pi_short is not installed; get it from $_pi_url"
 done < "$PI_TREE/share/pi/requires"
 
 pi_setup_env
@@ -40,11 +41,11 @@ pi_swap_addon "$V"
 #       pi ships, as claude-code passes --mcp-config: nothing is written to the user's files, and an mcp.json entry of
 #       that name wins. Pi reads a leading -e as a session option, so its subcommands, which refuse -e, go without it;
 #       tests/smoke-mavericks.sh holds this list to the installed Pi's own.
-if [ -x "$PI_MG/computer-use-macosx/bin/computer-use-macosx" ]; then
+if [ -x "$PI_CUM/bin/computer-use-macosx" ]; then
   case "${1-}" in
     install|remove|uninstall|update|list|config|auth|mcp) ;;
     *) set -- -e "$PI_TREE/share/pi/computer-use-macosx.js" "$@" ;;
   esac
 fi
 
-exec "$PI_MG/node24/bin/node" "$(pi_entry "$V")" "$@"
+exec "$PI_NODE24/bin/node" "$(pi_entry "$V")" "$@"
