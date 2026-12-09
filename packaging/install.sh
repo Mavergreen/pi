@@ -5,8 +5,7 @@
 #          latest release pkg, then Pi for Mavericks from its standalone archive,
 #          pi-<version>-macos-x86_64.tar.gz: unpacked as the user into ~/.local/share/pi/pi-<version>, with
 #          current pointing at it and ~/.local/bin/pi at current's launcher, the older release removed.
-#          --pkg installs Pi's pkg instead, which brings its updater; with Pi's pkg already installed, the
-#          plain one-liner updates it as --pkg does, and installs no archive. Every download is checked against
+#          --pkg installs Pi's pkg instead, which brings its updater. Every download is checked against
 #          its release's SHA256SUMS. MAVERGREEN_RELEASES overrides the base URL that holds
 #          <repo>/releases/latest/download/; MAVERGREEN_INSTALL_ROOT prefixes /usr/local/mavergreen
 #          when reading what is already installed.
@@ -54,10 +53,6 @@ main() {
     *) die "Mac OS X 10.9.5 is required; this Mac runs ${osver:-an unknown version}" ;;
   esac
   case "$(uname -m)" in x86_64|amd64) ;; *) die "unsupported arch: $(uname -m)" ;; esac
-  if [ "$mode" = archive ] && [ -f "$root/usr/local/mavergreen/pi/mavergreen.plist" ]; then
-    note "Pi's pkg is installed, so it is updated as --pkg would, and no archive is installed"
-    mode=pkg
-  fi
   if [ "$mode" = archive ]; then
     case "${HOME-}" in /*[!/.]*) ;; *) die "HOME must be an absolute path other than / (it is '${HOME-}')" ;; esac
     share="$HOME/.local/share/pi"
@@ -161,6 +156,9 @@ main() {
     perl -e 'rename($ARGV[0], $ARGV[1]) or die "$!\n"' "$tmp/link" "$link" || die "could not link $link"
   else
     note "$link is not a link this installer made, so it is left alone; run $share/current/bin/pi"
+  fi
+  if [ -f "$root/usr/local/mavergreen/pi/mavergreen.plist" ]; then
+    note "the pi pkg is also installed; its updater keeps it current, and install.sh --pkg updates it here"
   fi
   case ":$PATH:" in
     *":$HOME/.local/bin:"*) note "done. Run pi." ;;

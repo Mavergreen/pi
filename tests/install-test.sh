@@ -153,12 +153,6 @@ ${ALL#sudo -v
 }" "$log" "passwordless sudo installs all five without sudo -v, which wants a tty even then"
 case "$out" in *"needs an administrator's password"*) h_assert_eq "no password note" "$out" "passwordless sudo is not told it needs a password" ;; esac
 
-fresh; installed pi 1.0.0-mavericks.1; run
-h_assert_eq 0 "$rc" "with an older pkg of Pi's installed, the plain one-liner succeeds: $out"
-h_assert_eq "$ALLP" "$log" "it updates Pi's pkg with the rest, as --pkg does"
-h_assert_eq "$DONEP" "$last" "and ends as --pkg does"
-h_assert_ok test ! -e "$SHARE"
-
 fresh; installed node24 24.21.0-mavericks.1; installed rg 15.1.0-mavericks.2; run
 h_assert_eq 0 "$rc" "an update succeeds: $out"
 h_assert_eq "sudo -v
@@ -170,13 +164,13 @@ h_assert_contains "$out" "node24 24.21.0-mavericks.1 is already installed" "name
 fresh
 installed node24 24.21.0-mavericks.1; installed fd 10.5.0-mavericks.1
 installed rg 15.2.0-mavericks.1; installed computer-use-macosx 20261202.1; installed pi 1.1.0-mavericks.1
-run
+run; : > "$H/run.log"; run
 h_assert_eq 0 "$rc" "an up-to-date system succeeds: $out"
-h_assert_contains "$out" "Pi's pkg is installed, so it is updated as --pkg would, and no archive is installed" "with Pi's pkg installed, the plain one-liner says it acts as --pkg"
-h_assert_ok test ! -e "$SHARE"
-h_assert_contains "$out" "everything is up to date" "and finds everything up to date"
+h_assert_eq "Pi for Mavericks: the pi pkg is also installed; its updater keeps it current, and install.sh --pkg updates it here" \
+  "$(printf '%s\n' "$out" | tail -n 2 | head -n 1)" "with Pi's pkg installed too, one note just before done says --pkg updates it"
+h_assert_eq "pi-1.1.0-mavericks.1" "$(readlink "$SHARE/current")" "and the archive is installed anyway"
 h_assert_eq "" "$log" "nothing to install asks for no password"
-h_assert_eq "$DONEP" "$last" "an up-to-date run still ends saying what to do next"
+h_assert_eq "$DONE" "$last" "an up-to-date run still ends saying what to do next"
 : > "$H/run.log"; run --pkg
 h_assert_eq "" "$log" "--pkg: nothing to install asks for no password"
 h_assert_contains "$out" "everything is up to date" "--pkg says everything is up to date"
