@@ -20,7 +20,8 @@ This installs (or updates) the `.pkg`s of what Pi needs, `node24`, `fd`, `rg` an
 unpacks Pi's standalone archive into `~/.local/share/pi` and links `~/.local/bin/pi` to it.
 Add `~/.local/bin` to your `PATH`, or run that link. Run the line again to update.
 
-To install Pi's `.pkg` instead, which brings an updater that keeps Pi current:
+To install Pi's `.pkg` instead, which brings an updater that keeps Pi current (once it is
+installed, the plain line above updates the `.pkg` too, and installs no archive):
 
 ```sh
 curl -fsSL https://github.com/Mavergreen/pi/releases/latest/download/install.sh | sh -s -- --pkg
