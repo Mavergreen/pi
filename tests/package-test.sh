@@ -38,13 +38,15 @@ mkdir -p "$R/build"
 cp -R "$PK" "$H_REPO/tree" "$R/"
 cp "$H_REPO/build/msc.sh" "$R/build/"
 cp "$H_REPO/UPSTREAM_VERSION" "$H_REPO/LICENSE" "$H_REPO/NOTICE" "$H_REPO/README.md" "$R/"
+mkdir -p "$R/components/pi"; cp "$H_REPO/components/pi/version" "$R/components/pi/"
 printf '%s' "$(cat "$R/tree/share/pi/requires")" > "$R/tree/share/pi/requires"
 [ "$(tail -c 1 "$R/tree/share/pi/requires" | od -An -c | tr -d ' ')" != '\n' ] \
   || { echo "FAIL: the fixture's requires still ends in a newline" >&2; exit 1; }
 git -C "$R" init -q
 git -C "$R" add -A
 git -C "$R" -c user.name=test -c user.email=test@example.invalid -c commit.gpgsign=false -c core.hooksPath=/dev/null commit -qm fixture
-UV="$(tr -d ' \t\r\n' < "$R/UPSTREAM_VERSION")"
+UV="$(tr -d ' \t\r\n' < "$R/components/pi/version")"
+UD="$(tr -d ' \t\r\n' < "$R/UPSTREAM_VERSION")"
 
 APPREL="$(sh "$PN" updater-app pi)"
 B="$H/b"
@@ -72,7 +74,7 @@ printf '{}\n' > "$A/manifest.json"
 printf 'tarball\n' > "$A/pi-tui-0.0.1.tgz"
 : > "$A/src/package/native/clipboard.h"
 
-V="$UV-mavericks.1"
+V="$UD.1"
 bp() { sh "$R/packaging/build-pkg.sh" "$B" "$A" "$V" "$1"; }
 rc=0; out="$(bp "$H/dist/pi-$V.pkg" 2>&1)" || rc=$?
 h_assert_eq 0 "$rc" "build-pkg builds the product archive: $out"
@@ -102,7 +104,7 @@ computer-use-macosx.js
 darwin-platform.node
 requires
 seed-version" "$(ls -A "$T/share/pi")" "share/pi holds the requires, the addon, its source id, the seed version and the MCP extension, and none of build-addon's scratch"
-h_assert_eq "$UV" "$(cat "$T/share/pi/seed-version")" "seed-version is UPSTREAM_VERSION"
+h_assert_eq "$UV" "$(cat "$T/share/pi/seed-version")" "seed-version is components/pi/version"
 h_assert_ok cmp -s "$A/darwin-platform.node" "$T/share/pi/darwin-platform.node"
 h_assert_ok cmp -s "$A/addon-source-id" "$T/share/pi/addon-source-id"
 h_assert_ok cmp -s "$R/tree/share/pi/requires" "$T/share/pi/requires"

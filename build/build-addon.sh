@@ -2,7 +2,7 @@
 # platform: host-agnostic
 #   usage: build/build-addon.sh
 #          Builds pi-tui's darwin-platform.node (x86_64, minos 10.9) from the source shipped in the
-#          pi-tui tarball that the pinned Pi (UPSTREAM_VERSION) installs, gates it with the 10.9 compat
+#          pi-tui tarball that the pinned Pi (components/pi/version) installs, gates it with the 10.9 compat
 #          guard, and writes darwin-platform.node + addon-source-id to
 #          ${MAVERICKS_BUILD_ROOT:-${TMPDIR:-/tmp}/mm-build}/<repo>-addon, whose path is the last
 #          line on stdout. Compiles with the clang22 components/clang22/version pins (fetch_clang22.sh),
@@ -22,8 +22,8 @@ mkdir -p "$OUT"
 . "$ROOT/tree/libexec/pi/lib.sh"
 . "$ROOT/tree/libexec/pi/addon.sh"
 
-V="$(tr -d ' \t\r\n' < "$ROOT/UPSTREAM_VERSION")"
-pi_is_version "$V" || die "UPSTREAM_VERSION is not a version: '$V'"
+V="$(tr -d ' \t\r\n' < "$ROOT/components/pi/version")"
+pi_is_version "$V" || die "components/pi/version is not a version: '$V'"
 
 API="${PI_INSTALLER_API_BASE:-https://pi.dev/api/installer/releases}"
 while :; do case "$API" in */) API="${API%/}" ;; *) break ;; esac; done

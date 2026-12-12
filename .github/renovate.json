@@ -6,8 +6,9 @@
   "customManagers": [
     {
       "customType": "regex",
+      "description": "The Pi a fresh install seeds and whose pi-tui sources build the shipped 10.9 addon. Declared state: the push that merges a bump publishes YYYYMMDD.N+1, keeping the date.",
       "managerFilePatterns": [
-        "/^UPSTREAM_VERSION$/"
+        "/^components/pi/version$/"
       ],
       "matchStrings": [
         "^(?<currentValue>.+?)\\s*$"

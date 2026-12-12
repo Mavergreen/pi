@@ -10,7 +10,7 @@ VP="$H_REPO/packaging/verify-pkg.sh"
 printf 'pi dev.mavergreen.pi pi\n' > "$H/product-names"
 MAVERGREEN_PRODUCT_NAMES="$H/product-names"
 export MAVERGREEN_PRODUCT_NAMES
-UV="$(tr -d ' \t\r\n' < "$H_REPO/UPSTREAM_VERSION")"
+UV="$(tr -d ' \t\r\n' < "$H_REPO/components/pi/version")"
 
 A="$H/addon"
 mkdir "$A"
@@ -66,7 +66,7 @@ refused otheraddon "an addon other than the one built" "share/pi/darwin-platform
 mk otherid; printf '%064d\n' 8 > "$H/otherid/usr/local/mavergreen/pi/share/pi/addon-source-id"; build otherid
 refused otherid "an addon-source-id other than the one built" "share/pi/addon-source-id differs from $A/addon-source-id"
 mk oldseed; printf '0.0.1\n' > "$H/oldseed/usr/local/mavergreen/pi/share/pi/seed-version"; build oldseed
-refused oldseed "a seed-version other than UPSTREAM_VERSION" "share/pi/seed-version is 0.0.1, not UPSTREAM_VERSION ($UV)"
+refused oldseed "a seed-version other than components/pi/version" "share/pi/seed-version is 0.0.1, not components/pi/version ($UV)"
 
 rc=0; out="$(sh "$VP" "$H/good.pkg" 2>&1)" || rc=$?
 h_assert_eq 2 "$rc" "a missing argument exits 2"

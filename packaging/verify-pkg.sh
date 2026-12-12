@@ -4,7 +4,7 @@
 #          Fails, naming the first problem, unless PKG's dev.mavergreen.pi payload holds the launcher,
 #          its modules, the manifest, the LICENSE, NOTICE, README and pi's updater, and its share/pi holds exactly the
 #          requires list, ADDON-DIR's darwin-platform.node and addon-source-id byte for byte, and a
-#          seed-version equal to UPSTREAM_VERSION.
+#          seed-version equal to components/pi/version.
 set -eu
 [ $# -eq 2 ] || { echo "usage: verify-pkg.sh PKG ADDON-DIR" >&2; exit 2; }
 pkg="$1"; addon="$2"
@@ -38,6 +38,6 @@ for f in darwin-platform.node addon-source-id; do
   cmp -s "$t/share/pi/$f" "$addon/$f" \
     || { echo "verify-pkg: share/pi/$f differs from $addon/$f" >&2; exit 1; }
 done
-want="$(tr -d ' \t\r\n' < "$REPO/UPSTREAM_VERSION")"
+want="$(tr -d ' \t\r\n' < "$REPO/components/pi/version")"
 got="$(cat "$t/share/pi/seed-version")"
-[ "$got" = "$want" ] || { echo "verify-pkg: share/pi/seed-version is $got, not UPSTREAM_VERSION ($want)" >&2; exit 1; }
+[ "$got" = "$want" ] || { echo "verify-pkg: share/pi/seed-version is $got, not components/pi/version ($want)" >&2; exit 1; }

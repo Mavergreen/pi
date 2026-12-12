@@ -3,7 +3,7 @@
 #   usage: build-standalone.sh ADDON-DIR VERSION OUT-DIR
 #          The standalone archive, the release's primary form: OUT-DIR/pi-VERSION-macos-x86_64.tar.gz,
 #          whose path it prints. It holds tree/ as committed at HEAD, the 10.9 addon and its addon-source-id
-#          from ADDON-DIR (what build/build-addon.sh printed), share/pi/seed-version from UPSTREAM_VERSION,
+#          from ADDON-DIR (what build/build-addon.sh printed), share/pi/seed-version from components/pi/version,
 #          and the LICENSE, NOTICE and README. Unpacked anywhere, it runs Pi over the node24, fd, rg and
 #          computer-use-macosx pkgs it requires; build-pkg.sh derives the pkg from it.
 set -eu
@@ -19,8 +19,8 @@ export MAVERICKS_ROOT
 for f in darwin-platform.node addon-source-id; do
   [ -f "$A/$f" ] || die "no $A/$f; run build/build-addon.sh"
 done
-SEED=$(tr -d ' \t\r\n' < "$REPO/UPSTREAM_VERSION")
-[ -n "$SEED" ] || die "UPSTREAM_VERSION is empty"
+SEED=$(tr -d ' \t\r\n' < "$REPO/components/pi/version")
+[ -n "$SEED" ] || die "components/pi/version is empty"
 work=$(mktemp -d "${TMPDIR:-/tmp}/pi-standalone.XXXXXX")
 trap 'rm -rf "$work"' EXIT
 ROOT=$work/root
