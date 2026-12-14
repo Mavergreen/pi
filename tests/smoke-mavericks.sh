@@ -28,7 +28,7 @@ h_assert_contains "$out" "$seed" "pi --version names the seeded Pi"
 # spec: tree/bin/pi -- the subcommands it keeps -e away from are exactly the ones this Pi's help lists
 help="$("$MG/bin/pi" --help 2>&1)" || :
 pis="$(printf '%s\n' "$help" | sed -n '/^Commands:/,/^$/p' | sed -n 's/^  pi \([a-z][a-z-]*\) .*/\1/p' | sort -u | tr '\n' ' ')"
-ours="$(sed -n 's/^    \([a-z|]*\)) ;;$/\1/p' "$T/bin/pi" | tr '|' '\n' | sort -u | tr '\n' ' ')"
+ours="$(sed -n 's/^ *\([a-z|]*\)) ;;$/\1/p' "$T/bin/pi" | tr '|' '\n' | sort -u | tr '\n' ' ')"
 h_assert_eq "$pis" "$ours" "the launcher's subcommand list is this Pi's"
 
 # spec: SKILL.md "Standalone archive" -- unpacked anywhere, the archive's pi runs over the installed requires
