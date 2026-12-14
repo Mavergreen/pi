@@ -189,15 +189,7 @@ jobs:
       - name: Stage the pinned requirements and shipyard's scripts for the guest
         run: |
           set -eu
-          fetch() { sh "$SHIPYARD_SCRIPTS/fetch-release-pkg.sh" "$@" deps >/dev/null; }
-          n="$(tr -d '[:space:]' < components/node24/version)"
-          f="$(tr -d '[:space:]' < components/fd/version)"
-          r="$(tr -d '[:space:]' < components/rg/version)"
-          c="$(tr -d '[:space:]' < components/computer-use-macosx/version)"
-          fetch nodejs-24 "$n" "nodejs-$n.pkg"
-          fetch fd "$f" "fd-$f.pkg"
-          fetch rg "$r" "rg-$r.pkg"
-          fetch computer-use-macosx "$c" "computer-use-macosx-$c.pkg"
+          sh tests/vm/fetch-requires.sh deps
           cp -R "$SHIPYARD_SCRIPTS" .shipyard-scripts
           git log -1 --format=%ct > deps/source-date-epoch
           ls deps dist
@@ -213,9 +205,8 @@ jobs:
           run: |
             set -eu
             sw_vers
-            for p in deps/nodejs-*.pkg deps/fd-*.pkg deps/rg-*.pkg deps/computer-use-macosx-*.pkg "dist/pi-$PI_EXPECT_VERSION.pkg"; do
-              sudo installer -pkg "$p" -target /
-            done
+            while read -r p; do sudo installer -pkg "deps/$p" -target /; done < deps/install-order
+            sudo installer -pkg "dist/pi-$PI_EXPECT_VERSION.pkg" -target /
             export PATH="/usr/local/mavergreen/bin:$PATH"
             SOURCE_DATE_EPOCH="$(cat deps/source-date-epoch)"; export SOURCE_DATE_EPOCH
             TMPDIR="${TMPDIR:-$(getconf DARWIN_USER_TEMP_DIR)}"; export TMPDIR
