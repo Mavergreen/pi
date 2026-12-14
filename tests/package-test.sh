@@ -147,6 +147,12 @@ done
 HAND="$VOL/usr/local/mavergreen/node24/lib/node_modules/@earendil-works/pi-coding-agent"
 mkdir -p "$HAND" "$VOL/usr/local/mavergreen/pi/bin"
 : > "$VOL/usr/local/mavergreen/pi/bin/pi"
+# platform: Linux has no /usr/libexec/PlistBuddy, which the preinstall's floor check (agent-command-shims>=) calls by
+#           path; there a copy of the preinstall asks a stand-in that reports the fixture's version
+if [ ! -x /usr/libexec/PlistBuddy ]; then
+  printf '#!/bin/sh\necho 99999999.9\n' > "$H/PlistBuddy" && chmod +x "$H/PlistBuddy"
+  sed "s|/usr/libexec/PlistBuddy|'$H/PlistBuddy'|g" "$pre" > "$H/preinstall" && pre="$H/preinstall"
+fi
 rc=0; out="$(sh "$pre" "$P" "$VOL" "$VOL/" 2>&1)" || rc=$?
 h_assert_eq 1 "$rc" "the preinstall refuses a volume where Pi is installed by hand into node24"
 h_assert_contains "$out" "sudo mavergreen --root '$VOL/' unlink node24 && sudo mavergreen --root '$VOL/' link node24" "and says how to clear it"
