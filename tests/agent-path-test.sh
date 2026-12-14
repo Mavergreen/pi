@@ -13,6 +13,8 @@ for n in /usr/local/mavergreen/node24/bin/node "$(command -v node 2>/dev/null ||
 done
 [ -n "$NODE" ] || { echo "agent-path-test: no node 22 or later; skipped"; exit 77; }
 EXT="$(cd "$(dirname "$0")/.." && pwd -P)/tree/share/pi/agent-command-shims.js"
+# platform: Mac OS X 10.9 has no timeout(1); cap node with it only where it exists
+CAP=""; ! command -v timeout >/dev/null 2>&1 || CAP="timeout 30"
 
 T="$H/agent path"
 mkdir -p "$T/shims/bin" "$T/dot/bin" "$T/zdot"
@@ -24,7 +26,7 @@ printf 'PATH="%s/dot/bin:$PATH"\n' "$T" > "$T/bashenv"
 run() { # SHELL COMMAND
   env PATH="$T/shims/bin:/usr/bin:/bin" ZDOTDIR="$T/zdot" BASH_ENV="$T/bashenv" "$1" -c "$2"
 }
-rewritten="$(PI_AGENT_COMMAND_SHIMS_BIN="$T/shims/bin" timeout 30 "$NODE" --input-type=module -e '
+rewritten="$(PI_AGENT_COMMAND_SHIMS_BIN="$T/shims/bin" $CAP "$NODE" --input-type=module -e '
   const mod = await import(process.argv[1]);
   let handler;
   mod.default({ on: (ev, fn) => { handler = fn; } });

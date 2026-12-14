@@ -12,10 +12,12 @@ for n in /usr/local/mavergreen/node24/bin/node "$(command -v node 2>/dev/null ||
 done
 [ -n "$NODE" ] || { echo "shims-extension-test: no node 22 or later; skipped"; exit 77; }
 EXT="$(cd "$(dirname "$0")/.." && pwd -P)/tree/share/pi/agent-command-shims.js"
+# platform: Mac OS X 10.9 has no timeout(1); cap node with it only where it exists
+CAP=""; ! command -v timeout >/dev/null 2>&1 || CAP="timeout 30"
 
 # spec: Pi's docs/extensions.md "tool_call" -- prints the command the handlers leave, "same" if untouched, "none" without one
 rewrite() { # TOOL COMMAND-JSON
-  timeout 30 "$NODE" --input-type=module -e '
+  $CAP "$NODE" --input-type=module -e '
     const mod = await import(process.argv[1]);
     const handlers = [];
     mod.default({ on: (ev, fn) => { if (ev === "tool_call") handlers.push(fn); } });

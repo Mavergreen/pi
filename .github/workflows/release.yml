@@ -165,7 +165,7 @@ jobs:
           path: ${{ env.BUILD }}/dist/*
 
   # spec: SKILL.md "Acceptance on real 10.9" -- this run's pkg, installed in a stock 10.9.5 guest over the
-  #       pinned node24, fd, rg and computer-use-macosx it requires, and run; a skip (77) fails here
+  #       pinned node24, fd, rg, computer-use-macosx and agent-command-shims it requires, and run; a skip (77) fails here
   on-mavericks:
     needs: [version-check, build]
     runs-on: ubuntu-latest

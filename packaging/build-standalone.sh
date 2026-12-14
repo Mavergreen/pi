@@ -4,8 +4,8 @@
 #          The standalone archive, the release's primary form: OUT-DIR/pi-VERSION-macos-x86_64.tar.gz,
 #          whose path it prints. It holds tree/ as committed at HEAD, the 10.9 addon and its addon-source-id
 #          from ADDON-DIR (what build/build-addon.sh printed), share/pi/seed-version from components/pi/version,
-#          and the LICENSE, NOTICE and README. Unpacked anywhere, it runs Pi over the node24, fd, rg and
-#          computer-use-macosx pkgs it requires; build-pkg.sh derives the pkg from it.
+#          and the LICENSE, NOTICE and README. Unpacked anywhere, it runs Pi over the node24, fd, rg,
+#          computer-use-macosx and agent-command-shims pkgs it requires; build-pkg.sh derives the pkg from it.
 set -eu
 usage='usage: build-standalone.sh ADDON-DIR VERSION OUT-DIR'
 [ $# -eq 3 ] || { echo "$usage" >&2; exit 2; }

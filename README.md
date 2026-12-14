@@ -15,8 +15,8 @@ Well, actually, it's just a script named `pi` that does these things for you:
 curl -fsSL https://github.com/Mavergreen/pi/releases/latest/download/install.sh | sh
 ```
 
-This installs (or updates) the `.pkg`s of what Pi needs, `node24`, `fd`, `rg` and
-`computer-use-macosx`, asking for your password if any is missing or out of date. Then it
+This installs (or updates) the `.pkg`s of what Pi needs, `node24`, `fd`, `rg`,
+`computer-use-macosx` and `agent-command-shims`, asking for your password if any is missing or out of date. Then it
 unpacks Pi's standalone archive into `~/.local/share/pi` and links `~/.local/bin/pi` to it.
 Add `~/.local/bin` to your `PATH`, or run that link. Run the line again to update.
 
