@@ -37,15 +37,19 @@ fi
 
 pi_swap_addon "$V"
 
-# spec: INGREDIENTS.md "Runtime requires" -- every session gets the computer-use-macosx MCP server from an extension
-#       pi ships, as claude-code passes --mcp-config: nothing is written to the user's files, and an mcp.json entry of
-#       that name wins. Pi reads a leading -e as a session option, so its subcommands, which refuse -e, go without it;
-#       tests/smoke-mavericks.sh holds this list to the installed Pi's own.
-if [ -x "$PI_CUM/bin/computer-use-macosx" ]; then
-  case "${1-}" in
-    install|remove|uninstall|update|list|config|auth|mcp) ;;
-    *) set -- -e "$PI_TREE/share/pi/computer-use-macosx.js" "$@" ;;
-  esac
-fi
+# spec: INGREDIENTS.md "Runtime requires" -- every session gets two extensions pi ships: agent-command-shims.js,
+#       which puts the shims first on PATH in each bash tool command, and, when the product is installed, the
+#       computer-use-macosx MCP server, as claude-code passes --mcp-config: nothing is written to the user's files,
+#       and an mcp.json entry of that name wins. Pi reads a leading -e as a session option, so its subcommands,
+#       which refuse -e, go without either; tests/smoke-mavericks.sh holds this list to the installed Pi's own.
+case "${1-}" in
+  install|remove|uninstall|update|list|config|auth|mcp) ;;
+  *)
+    if [ -x "$PI_CUM/bin/computer-use-macosx" ]; then
+      set -- -e "$PI_TREE/share/pi/computer-use-macosx.js" "$@"
+    fi
+    set -- -e "$PI_TREE/share/pi/agent-command-shims.js" "$@"
+    ;;
+esac
 
 exec "$PI_NODE24/bin/node" "$(pi_entry "$V")" "$@"

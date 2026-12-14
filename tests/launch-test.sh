@@ -33,6 +33,9 @@ h_api_base
 
 R="$HOME/.pi/agent/install"
 ENTRY="$R/releases/$V/node_modules/.bin/pi"
+# spec: tree/bin/pi -- every session loads the shims extension ahead of its own arguments
+SHIMS_E="arg=-e
+arg=$(cd "$MG/pi" && pwd -P)/share/pi/agent-command-shims.js"
 N="$R/releases/$V/node_modules/@earendil-works/pi-tui/native"
 X64="$N/darwin/prebuilds/darwin-x64/darwin-platform.node"
 MARKER='{"kind":"pi-managed-install","schemaVersion":1,"layout":"releases-v1"}'
@@ -54,7 +57,8 @@ printf '%s\n' "$V" > "$R/current-version"
 launch --help
 h_assert_eq 0 "$rc" "exec line: exits 0"
 h_assert_eq "arg=$ENTRY
-arg=--help" "$(grep '^arg=' "$H/node-run")" "exec line: node got exactly the entry and --help"
+$SHIMS_E
+arg=--help" "$(grep '^arg=' "$H/node-run")" "exec line: node got exactly the entry, the shims extension and --help"
 h_assert_eq "PI_OFFLINE=unset" "$(grep '^PI_OFFLINE=' "$H/node-run")" "exec line: PI_OFFLINE is not set"
 h_assert_eq "PI_MANAGED_INSTALL_ROOT=$R" "$(grep '^PI_MANAGED_INSTALL_ROOT=' "$H/node-run")" "exec line: PI_MANAGED_INSTALL_ROOT"
 case "$(grep '^PATH=' "$H/node-run")" in
@@ -83,6 +87,7 @@ printf '%s\n' "$V" > "$H/cv"
 h_assert_ok cmp -s "$H/cv" "$R/current-version"
 h_assert_ok test -x "$ENTRY"
 h_assert_eq "arg=$ENTRY
+$SHIMS_E
 arg=--version" "$(grep '^arg=' "$H/node-run")" "first run: node exec'd on the seeded entry"
 
 fresh
@@ -90,6 +95,7 @@ seed "$V"
 printf '%s\n' "$V" > "$R/current-version"
 launch "a b" "" "-x" "--" "*" 'c"d'
 h_assert_eq "arg=$ENTRY
+$SHIMS_E
 arg=a b
 arg=
 arg=-x
@@ -97,7 +103,8 @@ arg=--
 arg=*
 arg=c\"d" "$(grep '^arg=' "$H/node-run")" "args forwarded verbatim"
 launch
-h_assert_eq "arg=$ENTRY" "$(grep '^arg=' "$H/node-run")" "no args: only the entry"
+h_assert_eq "arg=$ENTRY
+$SHIMS_E" "$(grep '^arg=' "$H/node-run")" "no args: only the entry and the shims extension"
 
 FAKE_NODE_RC=7; export FAKE_NODE_RC
 launch
@@ -112,6 +119,7 @@ launch --help
 h_assert_eq 0 "$rc" "dangling pointer: exits 0"
 h_assert_eq 0 "$(calls)" "dangling pointer: no npm"
 h_assert_eq "arg=$R/releases/1.0.5/node_modules/.bin/pi
+$SHIMS_E
 arg=--help" "$(grep '^arg=' "$H/node-run")" "dangling pointer: runs newest release"
 h_assert_eq "1.0.5" "$(cat "$R/current-version")" "dangling pointer: repaired"
 
