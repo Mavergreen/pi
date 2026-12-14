@@ -6,7 +6,7 @@ set -eu
 h_setup
 
 MG="$H/root/usr/local/mavergreen"
-for s in node24 fd rg computer-use-macosx; do mkdir -p "$MG/$s"; : > "$MG/$s/mavergreen.plist"; done
+for s in node24 fd rg computer-use-macosx agent-command-shims; do mkdir -p "$MG/$s"; : > "$MG/$s/mavergreen.plist"; done
 mkdir -p "$MG/node24/bin" "$MG/computer-use-macosx/bin"
 printf '#!/bin/sh\n' > "$MG/computer-use-macosx/bin/computer-use-macosx"
 chmod +x "$MG/computer-use-macosx/bin/computer-use-macosx"

@@ -33,6 +33,7 @@ pi_require_dir() {
     fd) echo /usr/local/mavergreen/fd ;;
     rg) echo /usr/local/mavergreen/rg ;;
     computer-use-macosx) echo /usr/local/mavergreen/computer-use-macosx ;;
+    agent-command-shims) echo /usr/local/mavergreen/agent-command-shims ;;
     *) return 1 ;;
   esac
 }
@@ -44,7 +45,8 @@ pi_init() {
   PI_TREE="$(dirname "$_pi_d")"
   PI_MG="$(dirname "$PI_TREE")"
   PI_NODE24="$(pi_require_dir node24)" && PI_FD="$(pi_require_dir fd)" && PI_RG="$(pi_require_dir rg)" \
-    && PI_CUM="$(pi_require_dir computer-use-macosx)" || pi_die "cannot locate Pi's requires"
+    && PI_CUM="$(pi_require_dir computer-use-macosx)" \
+    && PI_SHIMS="$(pi_require_dir agent-command-shims)" || pi_die "cannot locate Pi's requires"
   PI_STATE="$HOME/Library/Application Support/dev.mavergreen.pi"
   # spec: Pi 1.1.0 dist/config.js getAgentDir and dist/utils/paths.js normalizePath -- `~` and `~/...` mean HOME
   PI_AGENT_DIR="${PI_CODING_AGENT_DIR-}"

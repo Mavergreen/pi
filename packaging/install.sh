@@ -1,7 +1,7 @@
 #!/bin/sh
 # platform: macOS-only -- installs .pkg products with /usr/sbin/installer on Mac OS X 10.9
 #   usage: curl -fsSL https://github.com/Mavergreen/pi/releases/latest/download/install.sh | sh [-s -- --pkg]
-#          Installs or updates node24, fd, rg and computer-use-macosx, in that order, each from its repo's
+#          Installs or updates node24, fd, rg, computer-use-macosx and agent-command-shims, in that order, each from its repo's
 #          latest release pkg, then Pi for Mavericks from its standalone archive,
 #          pi-<version>-macos-x86_64.tar.gz: unpacked as the user into ~/.local/share/pi/pi-<version>, with
 #          current pointing at it and ~/.local/bin/pi at current's launcher, the older release removed.
@@ -65,7 +65,7 @@ main() {
   trap 'exit 143' TERM
 
   plan=""
-  triples="node24:nodejs-24:nodejs fd:fd:fd rg:rg:rg computer-use-macosx:computer-use-macosx:computer-use-macosx"
+  triples="node24:nodejs-24:nodejs fd:fd:fd rg:rg:rg computer-use-macosx:computer-use-macosx:computer-use-macosx agent-command-shims:agent-command-shims:agent-command-shims"
   [ "$mode" = archive ] || triples="$triples pi:pi:pi"
   for triple in $triples; do
     short="${triple%%:*}"; rest="${triple#*:}"; repo="${rest%%:*}"; prefix="${rest#*:}"

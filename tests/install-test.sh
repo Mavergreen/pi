@@ -63,6 +63,7 @@ release_all() {
   pub fd fd-10.5.0-mavericks.1.pkg fd.xml build-info-native.txt
   pub rg rg-15.2.0-mavericks.1.pkg rg.xml build-info-native.txt
   pub computer-use-macosx computer-use-macosx-20261202.1.pkg computer-use-macosx.xml computer-use-macosx-20261202.1-macos-x86_64.tar.gz
+  pub agent-command-shims agent-command-shims-20261214.1.pkg agent-command-shims.xml agent-command-shims-20261214.1-macos-x86_64.tar.gz
   pub pi pi-1.1.0-mavericks.1.pkg pi.xml install.sh
   archive pi-1.1.0-mavericks.1
 }
@@ -94,13 +95,14 @@ ALL="sudo -v
 install nodejs-24.21.0-mavericks.1.pkg payload nodejs-24.21.0-mavericks.1.pkg
 install fd-10.5.0-mavericks.1.pkg payload fd-10.5.0-mavericks.1.pkg
 install rg-15.2.0-mavericks.1.pkg payload rg-15.2.0-mavericks.1.pkg
-install computer-use-macosx-20261202.1.pkg payload computer-use-macosx-20261202.1.pkg"
+install computer-use-macosx-20261202.1.pkg payload computer-use-macosx-20261202.1.pkg
+install agent-command-shims-20261214.1.pkg payload agent-command-shims-20261214.1.pkg"
 ALLP="$ALL
 install pi-1.1.0-mavericks.1.pkg payload pi-1.1.0-mavericks.1.pkg"
 
 fresh; run
 h_assert_eq 0 "$rc" "a fresh install succeeds: $out"
-h_assert_eq "$ALL" "$log" "installs the four requires' pkgs, in order, after one sudo -v, and no pkg of Pi's"
+h_assert_eq "$ALL" "$log" "installs the five requires' pkgs, in order, after one sudo -v, and no pkg of Pi's"
 h_assert_eq "pi-1.1.0-mavericks.1" "$(readlink "$SHARE/current")" "current points at the unpacked archive"
 h_assert_eq "pi-1.1.0-mavericks.1" "$("$HOME/.local/bin/pi")" "~/.local/bin/pi runs current's launcher"
 h_assert_eq "current pi-1.1.0-mavericks.1" "$(ls -A "$SHARE" | tr '\n' ' ' | sed 's/ $//')" "the share holds the release and current, and no scratch"
@@ -108,7 +110,7 @@ h_assert_eq "$DONE" "$last" "ends saying to put ~/.local/bin on PATH, or run the
 h_assert_eq "" "$(tmp_left)" "the temp dir is removed after success"
 
 installed node24 24.21.0-mavericks.1; installed fd 10.5.0-mavericks.1
-installed rg 15.2.0-mavericks.1; installed computer-use-macosx 20261202.1
+installed rg 15.2.0-mavericks.1; installed computer-use-macosx 20261202.1; installed agent-command-shims 20261214.1
 : > "$H/run.log"; run
 h_assert_eq 0 "$rc" "a second run succeeds: $out"
 h_assert_eq "" "$log" "a second run installs nothing"
@@ -150,7 +152,7 @@ fresh; H_NOPASSWD=1; export H_NOPASSWD; run; unset H_NOPASSWD
 h_assert_eq 0 "$rc" "an administrator whose sudo needs no password installs without a tty: $out"
 h_assert_eq "sudo -n true
 ${ALL#sudo -v
-}" "$log" "passwordless sudo installs all five without sudo -v, which wants a tty even then"
+}" "$log" "passwordless sudo installs every pkg without sudo -v, which wants a tty even then"
 case "$out" in *"needs an administrator's password"*) h_assert_eq "no password note" "$out" "passwordless sudo is not told it needs a password" ;; esac
 
 fresh; installed node24 24.21.0-mavericks.1; installed rg 15.1.0-mavericks.2; run
@@ -158,12 +160,14 @@ h_assert_eq 0 "$rc" "an update succeeds: $out"
 h_assert_eq "sudo -v
 install fd-10.5.0-mavericks.1.pkg payload fd-10.5.0-mavericks.1.pkg
 install rg-15.2.0-mavericks.1.pkg payload rg-15.2.0-mavericks.1.pkg
-install computer-use-macosx-20261202.1.pkg payload computer-use-macosx-20261202.1.pkg" "$log" "skips the product whose manifest records the release's version, matched by its short name, not its pkg's"
+install computer-use-macosx-20261202.1.pkg payload computer-use-macosx-20261202.1.pkg
+install agent-command-shims-20261214.1.pkg payload agent-command-shims-20261214.1.pkg" "$log" "skips the product whose manifest records the release's version, matched by its short name, not its pkg's"
 h_assert_contains "$out" "node24 24.21.0-mavericks.1 is already installed" "names the product it skips"
 
 fresh
 installed node24 24.21.0-mavericks.1; installed fd 10.5.0-mavericks.1
-installed rg 15.2.0-mavericks.1; installed computer-use-macosx 20261202.1; installed pi 1.1.0-mavericks.1
+installed rg 15.2.0-mavericks.1; installed computer-use-macosx 20261202.1; installed agent-command-shims 20261214.1
+installed pi 1.1.0-mavericks.1
 run; : > "$H/run.log"; run
 h_assert_eq 0 "$rc" "an up-to-date system succeeds: $out"
 h_assert_eq "Pi for Mavericks: the pi pkg is also installed; its updater keeps it current, and install.sh --pkg updates it here" \
