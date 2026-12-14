@@ -45,7 +45,7 @@ The date comes from the newest own-code commit through shipyard's `release-versi
 
 ## Trust
 
-- trust: deviates: runs on node24 and inherits its bundled roots (QUEUE: pi trusts node24's bundled roots, not the keychain)
+- trust: deviates: QUEUE 286: runs on node24, whose TLS now trusts openssl35's keychain union, but ca-certs' consumer table has yet to pass through node24 (pi QUEUE: pi trusts node24's bundled roots, not the keychain)
 
 ## Upstream release notes
 
