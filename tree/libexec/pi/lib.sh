@@ -24,6 +24,8 @@ pi_resolve() {
 #       standalone archive, unpacked anywhere and holding no manifest, finds them where their own pkgs put them.
 #       Each prefix is named whole, so check-standalone-archive.sh can hold every one to Pi's requires.
 pi_require_dir() {
+  # spec: shipyard scripts/lib/requires.sh -- a require is SHORT or SHORT>=FLOOR; the floor is the installer's to enforce
+  set -- "${1%%>=*}"
   if [ -f "$PI_TREE/mavergreen.plist" ]; then
     printf '%s/%s\n' "$PI_MG" "$1"
     return 0

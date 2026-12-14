@@ -22,9 +22,13 @@ pi_init "$0"
 [ -f "$PI_TREE/share/pi/requires" ] || pi_die "missing $PI_TREE/share/pi/requires"
 while read -r _pi_short _pi_url || [ -n "$_pi_short" ]; do
   [ -n "$_pi_short" ] || continue
+  _pi_short="${_pi_short%%>=*}"
   _pi_rd="$(pi_require_dir "$_pi_short")" || pi_die "share/pi/requires names $_pi_short, which this launcher cannot locate"
   [ -f "$_pi_rd/mavergreen.plist" ] || pi_die "$_pi_short is not installed; get it from $_pi_url"
 done < "$PI_TREE/share/pi/requires"
+# spec: share/pi/requires -- agent-command-shims>=20261214.2, the first to ship the env.sh every agent command sources
+[ -f "$PI_SHIMS/share/agent-command-shims/env.sh" ] \
+  || pi_die "agent-command-shims is older than 20261214.2, which Pi needs; get it from https://github.com/Mavergreen/agent-command-shims/releases/latest"
 
 pi_setup_env
 

@@ -47,9 +47,11 @@ pi_ensure_helper() {
 pi_setup_env() {
   PI_MANAGED_INSTALL_ROOT="$PI_MROOT"
   export PI_MANAGED_INSTALL_ROOT
-  # spec: share/pi/agent-command-shims.js -- the extension puts this first on PATH in the agent's bash commands only
-  PI_AGENT_COMMAND_SHIMS_BIN="$PI_SHIMS/bin"
-  export PI_AGENT_COMMAND_SHIMS_BIN
+  # spec: share/pi/agent-command-shims.js -- the extension sources the shims' env.sh in the agent's bash commands
+  #       only, and that file puts AGENT_COMMAND_SHIMS_BIN first on PATH
+  PI_AGENT_COMMAND_SHIMS_ENV="$PI_SHIMS/share/agent-command-shims/env.sh"
+  AGENT_COMMAND_SHIMS_BIN="$PI_SHIMS/bin"
+  export PI_AGENT_COMMAND_SHIMS_ENV AGENT_COMMAND_SHIMS_BIN
   # platform: node24/bin serves pi's `#!/usr/bin/env node` shebang and npm during `pi update`
   _pi_e1="$PI_TREE/bin"
   _pi_e2="$PI_NODE24/bin"

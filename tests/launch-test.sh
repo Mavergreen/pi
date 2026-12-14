@@ -11,6 +11,7 @@ PKG=@earendil-works/pi-coding-agent
 REAL_NODE=/usr/local/mavergreen/node24/bin/node
 
 for s in node24 fd rg computer-use-macosx agent-command-shims; do mkdir -p "$MG/$s"; : > "$MG/$s/mavergreen.plist"; done
+mkdir -p "$MG/agent-command-shims/share/agent-command-shims" && : > "$MG/agent-command-shims/share/agent-command-shims/env.sh"
 mkdir -p "$MG/node24/bin"
 printf '%s\n' "$V" > "$T/share/pi/seed-version"
 cat > "$MG/node24/bin/node" <<EOF2

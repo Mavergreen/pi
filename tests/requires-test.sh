@@ -12,11 +12,12 @@ h_assert_eq "node24 https://github.com/Mavergreen/nodejs-24/releases/latest
 fd https://github.com/Mavergreen/fd/releases/latest
 rg https://github.com/Mavergreen/rg/releases/latest
 computer-use-macosx https://github.com/Mavergreen/computer-use-macosx/releases/latest
-agent-command-shims https://github.com/Mavergreen/agent-command-shims/releases/latest" "$(cat "$MG/pi/share/pi/requires")" "requires manifest"
+agent-command-shims>=20261214.2 https://github.com/Mavergreen/agent-command-shims/releases/latest" "$(cat "$MG/pi/share/pi/requires")" "requires manifest"
 
 run_pi() { rc=0; err=$("$H/links/pi" 2>&1 >/dev/null) || rc=$?; }
 
 for s in node24 fd rg computer-use-macosx agent-command-shims; do mkdir -p "$MG/$s"; : > "$MG/$s/mavergreen.plist"; done
+mkdir -p "$MG/agent-command-shims/share/agent-command-shims" && : > "$MG/agent-command-shims/share/agent-command-shims/env.sh"
 mkdir -p "$MG/node24/bin" "$HOME/.pi/agent/install/releases/1.1.0/node_modules/.bin"
 printf '#!/bin/sh\nexit 0\n' > "$MG/node24/bin/node"
 printf '#!/bin/sh\n' > "$HOME/.pi/agent/install/releases/1.1.0/node_modules/.bin/pi"
@@ -34,6 +35,13 @@ for s in node24:nodejs-24 fd:fd rg:rg computer-use-macosx:computer-use-macosx ag
   [ "$rc" -ne 0 ] || { echo "FAIL: $short missing should fail" >&2; H_FAILS=$((H_FAILS+1)); }
   h_assert_contains "$err" "pi: $short is not installed; get it from https://github.com/Mavergreen/$repo/releases/latest" "$short missing message"
   mv "$MG/$short/gone" "$MG/$short/mavergreen.plist"
+done
+for _ in once; do
+  mv "$MG/agent-command-shims/share/agent-command-shims/env.sh" "$MG/agent-command-shims/gone-env"
+  run_pi
+  [ "$rc" -ne 0 ] || { echo "FAIL: shims without env.sh should fail" >&2; H_FAILS=$((H_FAILS+1)); }
+  h_assert_contains "$err" "pi: agent-command-shims is older than 20261214.2, which Pi needs; get it from https://github.com/Mavergreen/agent-command-shims/releases/latest" "shims too old message"
+  mv "$MG/agent-command-shims/gone-env" "$MG/agent-command-shims/share/agent-command-shims/env.sh"
 done
 
 # spec: tree/libexec/pi/lib.sh pi_require_dir -- installed, the requires are Pi's siblings; unpacked from the

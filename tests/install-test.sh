@@ -285,7 +285,7 @@ fresh
 rc=0; out="$(cat "$I" | sh -s -- --pkg 2>&1)" || rc=$?; log="$(cat "$H/run.log")"
 h_assert_eq "$ALLP" "$log" "piped into sh -s -- --pkg, installs all five pkgs in order"
 
-_rq="$(sed 's/ .*//' "$H_REPO/tree/share/pi/requires" | tr '\n' ' ' | sed 's/ $//')"
+_rq="$(sed 's/[> ].*//' "$H_REPO/tree/share/pi/requires" | tr '\n' ' ' | sed 's/ $//')"
 _is="$(sed -n 's/^ *triples="\(.*\)"$/\1/p' "$I" | tr ' ' '\n' | sed 's/:.*//' | tr '\n' ' ' | sed 's/ $//')"
 h_assert_eq "$_rq" "$_is" "install.sh installs exactly what the pkg requires, in the same order"
 
