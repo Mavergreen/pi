@@ -1,7 +1,7 @@
 #!/bin/sh
 # platform: host-agnostic -- fetch on the runner, install these verified pkgs in the VM.
 #   usage: fetch-requires.sh DEST
-#          Fetches the pinned node24, fd, rg and computer-use-macosx pkgs, and every product any of
+#          Fetches the pinned node24, fd, rg, computer-use-macosx and agent-command-shims pkgs, and every product any of
 #          them requires, transitively, into DEST, each verified against its release's SHA256SUMS, and
 #          writes DEST/install-order: one pkg file name per line, requires first, which the on-mavericks
 #          job installs in that order before this run's pi.
@@ -19,7 +19,8 @@ pin() { tr -d ' \t\r\n' < "$R/components/$1/version"; }
 empty="$(mktemp -d "${TMPDIR:-/tmp}/fetch-requires.XXXXXX")"
 trap 'rm -rf "$empty"' EXIT
 plan="$(sh "$SHIPYARD/install-products.sh" --dry-run --root "$empty" \
-  "node24@$(pin node24)" "fd@$(pin fd)" "rg@$(pin rg)" "computer-use-macosx@$(pin computer-use-macosx)")"
+  "node24@$(pin node24)" "fd@$(pin fd)" "rg@$(pin rg)" "computer-use-macosx@$(pin computer-use-macosx)" \
+  "agent-command-shims@$(pin agent-command-shims)")"
 : > "$dest/install-order"
 while read -r verb short ver; do
   [ "$verb" = install ] || { echo "fetch-requires: unexpected plan line: $verb $short $ver" >&2; exit 1; }

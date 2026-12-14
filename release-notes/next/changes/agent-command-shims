@@ -1,0 +1,1 @@
+Pi now runs its shell commands with Mavergreen's command shims found first, so GNU-style sed, head and timeout behave as Pi expects.
