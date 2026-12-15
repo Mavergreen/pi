@@ -189,7 +189,10 @@ jobs:
       - name: Stage the pinned requirements and shipyard's scripts for the guest
         run: |
           set -eu
-          sh tests/vm/fetch-requires.sh deps
+          pin() { tr -d ' \t\r\n' < "components/$1/version"; }
+          sh "$SHIPYARD_SCRIPTS/install-products.sh" --fetch-to deps \
+            "node24@$(pin node24)" "fd@$(pin fd)" "rg@$(pin rg)" "computer-use-macosx@$(pin computer-use-macosx)" \
+            "agent-command-shims@$(pin agent-command-shims)"
           cp -R "$SHIPYARD_SCRIPTS" .shipyard-scripts
           git log -1 --format=%ct > deps/source-date-epoch
           ls deps dist
@@ -205,7 +208,7 @@ jobs:
           run: |
             set -eu
             sw_vers
-            while read -r p; do sudo installer -pkg "deps/$p" -target /; done < deps/install-order
+            sh deps/install.sh || exit 1
             sudo installer -pkg "dist/pi-$PI_EXPECT_VERSION.pkg" -target /
             export PATH="/usr/local/mavergreen/bin:$PATH"
             SOURCE_DATE_EPOCH="$(cat deps/source-date-epoch)"; export SOURCE_DATE_EPOCH
