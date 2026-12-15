@@ -17,7 +17,7 @@ shorts_of() {
   _so=""
   while read -r _s _u || [ -n "$_s" ]; do
     [ -n "$_s" ] || continue
-    _so="$_so${_so:+ }$_s"
+    _so="$_so${_so:+ }${_s%%>=*}"
   done < "$1"
   printf '%s\n' "$_so"
 }
@@ -140,7 +140,10 @@ h_assert_eq "$REQS" "$(sed -n "s/.*Mavericks Pi needs \([^ ]*\) installed first.
 h_assert_contains "$(cat "$pre")" "https://github.com/Mavergreen/nodejs-24/releases/latest" "and names where to get node24"
 
 VOL="$H/vol"
-for short in $REQS; do mkdir -p "$VOL/usr/local/mavergreen/$short"; : > "$VOL/usr/local/mavergreen/$short/mavergreen.plist"; done
+for short in $REQS; do
+  mkdir -p "$VOL/usr/local/mavergreen/$short"
+  printf '<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict><key>version</key><string>99999999.9</string></dict></plist>\n' > "$VOL/usr/local/mavergreen/$short/mavergreen.plist"
+done
 HAND="$VOL/usr/local/mavergreen/node24/lib/node_modules/@earendil-works/pi-coding-agent"
 mkdir -p "$HAND" "$VOL/usr/local/mavergreen/pi/bin"
 : > "$VOL/usr/local/mavergreen/pi/bin/pi"

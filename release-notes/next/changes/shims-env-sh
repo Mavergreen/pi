@@ -1,0 +1,1 @@
+Pi now sets up its command shims through their own shared setup file, so they come first and only once.

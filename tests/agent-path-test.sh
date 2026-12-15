@@ -15,6 +15,9 @@ done
 EXT="$(cd "$(dirname "$0")/.." && pwd -P)/tree/share/pi/agent-command-shims.js"
 # platform: Mac OS X 10.9 has no timeout(1); cap node with it only where it exists
 CAP=""; ! command -v timeout >/dev/null 2>&1 || CAP="timeout 30"
+# spec: agent-command-shims share/agent-command-shims/env.sh -- the shims' own file, the one the pkg installs, or another copy
+ENVF="${AGENT_COMMAND_SHIMS_ENV_SH:-/usr/local/mavergreen/agent-command-shims/share/agent-command-shims/env.sh}"
+[ -f "$ENVF" ] || { echo "agent-path-test: no agent-command-shims env.sh at $ENVF; skipped"; exit 77; }
 
 T="$H/agent path"
 mkdir -p "$T/shims/bin" "$T/dot/bin" "$T/zdot"
@@ -24,9 +27,9 @@ printf 'PATH="%s/dot/bin:$PATH"\n' "$T" > "$T/bashenv"
 
 # spec: pi-coding-agent dist/core/tools/bash.js -- Pi runs a bash tool command as `SHELL -c COMMAND`, in pi's environment
 run() { # SHELL COMMAND
-  env PATH="$T/shims/bin:/usr/bin:/bin" ZDOTDIR="$T/zdot" BASH_ENV="$T/bashenv" "$1" -c "$2"
+  env PATH="$T/shims/bin:/usr/bin:/bin" AGENT_COMMAND_SHIMS_BIN="$T/shims/bin" ZDOTDIR="$T/zdot" BASH_ENV="$T/bashenv" "$1" -c "$2"
 }
-rewritten="$(PI_AGENT_COMMAND_SHIMS_BIN="$T/shims/bin" $CAP "$NODE" --input-type=module -e '
+rewritten="$(PI_AGENT_COMMAND_SHIMS_ENV="$ENVF" $CAP "$NODE" --input-type=module -e '
   const mod = await import(process.argv[1]);
   let handler;
   mod.default({ on: (ev, fn) => { handler = fn; } });
@@ -39,5 +42,6 @@ for sh in /bin/zsh /bin/bash; do
   got="$(run "$sh" 'command -v sed')"
   [ "$got" != "$T/shims/bin/sed" ] || { echo "FAIL: $sh: control: the launcher's PATH alone already wins, so this proves nothing" >&2; H_FAILS=$((H_FAILS+1)); }
   h_assert_eq "$T/shims/bin/sed" "$(run "$sh" "$rewritten")" "$sh: with the extension's line, sed is the shims' despite startup files"
+  h_assert_eq 1 "$(run "$sh" "$(printf '%s' "$rewritten" | sed 's/command -v sed$/printf %s "$PATH"/')" | tr ':' '\n' | grep -cxF "$T/shims/bin")" "$sh: and the shims' bin is on PATH once"
 done
 h_done

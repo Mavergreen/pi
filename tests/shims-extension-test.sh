@@ -1,7 +1,7 @@
 #!/bin/sh
 # platform: host-agnostic -- runs share/pi/agent-command-shims.js under node 22 or later, and its line under /bin/sh
-# spec: .superpowers/specs/2026-12-14-agent-command-shims-design.md, "Decisions" -- the extension puts the shims' bin
-#       first on PATH at the start of every bash tool command, and changes nothing else
+# spec: .superpowers/specs/2026-12-14-agent-command-shims-design.md, "Decisions" -- the extension starts every bash
+#       tool command by sourcing the shims' env.sh, and changes nothing else
 set -eu
 . "$(dirname "$0")/lib/harness.sh"
 h_setup
@@ -29,11 +29,13 @@ rewrite() { # TOOL COMMAND-JSON
   ' "$EXT" "$1" "$2"
 }
 
-BIN="/x/it's here/bin"
-cmd="$(PI_AGENT_COMMAND_SHIMS_BIN="$BIN" rewrite bash '"printf %s \"$PATH\""')"
-h_assert_eq "$BIN" "$(PATH=/usr/bin:/bin /bin/sh -c "$cmd" | cut -d: -f1)" "a bash command runs with the shims' bin, quotes and spaces kept, first on PATH"
-h_assert_eq "/usr/bin" "$(PATH=/usr/bin:/bin /bin/sh -c "$cmd" | cut -d: -f2)" "and the rest of PATH after it"
-h_assert_eq "same" "$(PI_AGENT_COMMAND_SHIMS_BIN="$BIN" rewrite read '"x"')" "a read call is untouched"
-h_assert_eq "same" "$(PI_AGENT_COMMAND_SHIMS_BIN="$BIN" rewrite bash '42')" "a bash call whose command is no string is untouched"
-h_assert_eq "none" "$(unset PI_AGENT_COMMAND_SHIMS_BIN; rewrite bash '"x"')" "without the shims' bin, no handler"
+ENVF="$H/it's here/env.sh"
+mkdir -p "$(dirname "$ENVF")"
+printf 'PATH="sourced:$PATH"\n' > "$ENVF"
+cmd="$(PI_AGENT_COMMAND_SHIMS_ENV="$ENVF" rewrite bash '"printf %s \"$PATH\""')"
+h_assert_eq "sourced:/usr/bin:/bin" "$(PATH=/usr/bin:/bin /bin/sh -c "$cmd")" "a bash command first sources the shims' env.sh, quotes and spaces kept"
+h_assert_eq 2 "$(printf '%s\n' "$cmd" | grep -c .)" "in one line before the one-line command"
+h_assert_eq "same" "$(PI_AGENT_COMMAND_SHIMS_ENV="$ENVF" rewrite read '"x"')" "a read call is untouched"
+h_assert_eq "same" "$(PI_AGENT_COMMAND_SHIMS_ENV="$ENVF" rewrite bash '42')" "a bash call whose command is no string is untouched"
+h_assert_eq "none" "$(unset PI_AGENT_COMMAND_SHIMS_ENV; rewrite bash '"x"')" "without the shims' env.sh, no handler"
 h_done

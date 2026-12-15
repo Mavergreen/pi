@@ -14,7 +14,7 @@ Verified present before launch (`share/pi/requires`); a missing one fails with i
 - fd
 - rg
 - computer-use-macosx: Pi's MCP server for driving the Mac. The launcher loads `share/pi/computer-use-macosx.js`, an extension that registers it for each session (as claude-code passes `--mcp-config`), so nothing is written to the user's files; an `mcp.json` entry of that name takes precedence, which is how a user turns it off.
-- agent-command-shims: the GNU-style commands Pi's agent expects on 10.9 (`sed -i`, `head -n -1`, `timeout`). The launcher loads `share/pi/agent-command-shims.js`, an extension that starts every bash tool command by putting their `bin` first on PATH, after the tool shell's own startup, so path_helper and dotfiles cannot reorder it; nothing else gets them on PATH. Deviation, decided by the maintainer on 2026-12-14 because pi has no users yet: the require is hard from the first release, so an existing pkg install's Sparkle update is refused until the shims are installed (`install.sh` installs both), against the shims design's anti-goal (`mavergreen-claude-code` `.superpowers/specs/2026-12-13-shims-product-design.md`).
+- agent-command-shims: the GNU-style commands Pi's agent expects on 10.9 (`sed -i`, `head -n -1`, `timeout`). The launcher loads `share/pi/agent-command-shims.js`, an extension that starts every bash tool command by sourcing the shims' own `share/agent-command-shims/env.sh` (shared with the family's other agents; hence the floor, 20261214.2, its first release), which puts their `bin` first on PATH once, after the tool shell's own startup, so path_helper and dotfiles cannot reorder it; nothing else gets them on PATH. Deviation, decided by the maintainer on 2026-12-14 because pi has no users yet: the require is hard from the first release, so an existing pkg install's Sparkle update is refused until the shims are installed (`install.sh` installs both), against the shims design's anti-goal (`mavergreen-claude-code` `.superpowers/specs/2026-12-13-shims-product-design.md`).
 
 ## Build ingredients
 
@@ -45,7 +45,7 @@ The date comes from the newest own-code commit through shipyard's `release-versi
 
 ## Trust
 
-- trust: deviates: runs on node24 and inherits its bundled roots (QUEUE: pi trusts node24's bundled roots, not the keychain)
+- trust: deviates: QUEUE 286: runs on node24, whose TLS now trusts openssl35's keychain union, but ca-certs' consumer table has yet to pass through node24 (pi QUEUE: pi trusts node24's bundled roots, not the keychain)
 
 ## Upstream release notes
 
