@@ -10,7 +10,7 @@ mkdir -p "$H/tmp"
 MAVERGREEN_RELEASES="file://$(printf %s "$REL" | sed "s/%/%25/g; s/ /%20/g; s/#/%23/g; s/?/%3F/g")"
 MAVERGREEN_INSTALL_ROOT="$H/root"
 TMPDIR="$H/tmp/"
-PATH="$H/bin:$PATH"
+PATH="$H/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 export MAVERGREEN_RELEASES MAVERGREEN_INSTALL_ROOT TMPDIR PATH
 
 cat > "$H/bin/sudo" <<'SUDO'
@@ -86,7 +86,8 @@ fresh() {
   release_all
 }
 run() { rc=0; out="$(sh "$I" "$@" 2>&1)" || rc=$?; log="$(cat "$H/run.log")"; last="$(printf '%s\n' "$out" | tail -n 1)"; }
-DONE="Pi for Mavericks: done. Add ~/.local/bin to your PATH, or run $HOME/.local/bin/pi."
+DONE="Pi for Mavericks: done. Run pi."
+HELP='export PATH="$HOME/.local/bin:$PATH"'
 DONEP="Pi for Mavericks: done. Open a new Terminal window, then run pi."
 SHARE="$HOME/.local/share/pi"
 tmp_left() { ls -A "$H/tmp"; }
@@ -106,7 +107,10 @@ h_assert_eq "$ALL" "$log" "installs the five requires' pkgs, in order, after one
 h_assert_eq "pi-1.1.0-mavericks.1" "$(readlink "$SHARE/current")" "current points at the unpacked archive"
 h_assert_eq "pi-1.1.0-mavericks.1" "$("$HOME/.local/bin/pi")" "~/.local/bin/pi runs current's launcher"
 h_assert_eq "current pi-1.1.0-mavericks.1" "$(ls -A "$SHARE" | tr '\n' ' ' | sed 's/ $//')" "the share holds the release and current, and no scratch"
-h_assert_eq "$DONE" "$last" "ends saying to put ~/.local/bin on PATH, or run the link"
+h_assert_contains "$out" "$HELP" "without ~/.local/bin on PATH, gives a copyable PATH command"
+h_assert_eq "$HELP" "$(sed -n '/^export PATH=/p' "$H_REPO/README.md")" "the printed PATH command is the README's"
+h_assert_contains "$out" "Run ~/.local/bin/pi directly" "and says the link runs without editing PATH"
+h_assert_contains "$out" "sudo /bin/mkdir -p /usr/local/bin" "and offers the shared launcher"
 h_assert_eq "" "$(tmp_left)" "the temp dir is removed after success"
 
 installed node24 24.21.0-mavericks.1; installed fd 10.5.0-mavericks.1
@@ -124,10 +128,62 @@ h_assert_eq "current pi-1.2.0-mavericks.1" "$(ls -A "$SHARE" | tr '\n' ' ' | sed
 fresh; mkdir -p "$HOME/.local/bin"; printf 'mine\n' > "$HOME/.local/bin/pi"; run
 h_assert_eq 0 "$rc" "a foreign ~/.local/bin/pi does not stop the install: $out"
 h_assert_eq "mine" "$(cat "$HOME/.local/bin/pi")" "a file the installer did not make is left alone"
-h_assert_contains "$out" "is not a link this installer made" "and says so"
+h_assert_contains "$out" "Leaving $HOME/.local/bin/pi alone." "and says so"
+h_assert_contains "$out" "export PATH='$SHARE/current/bin':\"\$PATH\"" "PATH bypasses the foreign file"
+h_assert_eq "Pi for Mavericks: Run '$SHARE/current/bin/pi'" "$last" "the direct command bypasses the foreign file"
 
 fresh; _op="$PATH"; PATH="$HOME/.local/bin:$PATH"; run; PATH="$_op"
-h_assert_eq "Pi for Mavericks: done. Run pi." "$last" "with ~/.local/bin on PATH, it says to run pi"
+h_assert_eq "$DONE" "$last" "with ~/.local/bin on PATH, it says to run pi"
+case "$out" in *"sudo "*) h_assert_eq "no shared command" "$out" "no extra instructions when PATH finds the link" ;; esac
+
+# spec: packaging/install.sh shared_instructions -- run the printed command under a fake root, then use the same launcher as different accounts.
+fresh; run
+SHARED="$MAVERGREEN_INSTALL_ROOT/usr/local/bin/pi"
+recipe="$(printf '%s\n' "$out" | sed -n '/^sudo .*mkdir/,/^PI$/p')"
+h_assert_contains "$recipe" '/usr/local/bin/pi' "offers a shared launcher"
+[ -n "$recipe" ] || exit 1
+printf '%s\n' "$recipe" | sed 's|/usr/local|./usr/local|g; s|^sudo ||; s|&& sudo |\&\& |' > "$H/create"
+(cd "$MAVERGREEN_INSTALL_ROOT" && sh "$H/create") || exit 1
+h_assert_ok test -x "$SHARED"
+h_assert_eq 755 "$(perl -e 'printf "%o", (stat $ARGV[0])[2] & 07777' "$SHARED")" "the shared launcher is mode 0755"
+h_assert_eq "pi-1.1.0-mavericks.1" "$(cd "$MAVERGREEN_INSTALL_ROOT" && "$SHARED")" "the current account runs its standalone install"
+OTHER="$H/other user"
+mkdir -p "$OTHER"
+rc=0; (cd "$MAVERGREEN_INSTALL_ROOT" && HOME="$OTHER" "$SHARED") 2>"$H/error" || rc=$?
+h_assert_eq 1 "$rc" "an account with no installation fails clearly"
+h_assert_eq "$(sed -n '/^curl .*install[.]sh | sh$/p' "$H_REPO/README.md")" "$(tail -n 1 "$H/error")" "gives that account the README's install command on stderr"
+PKGPI="$MAVERGREEN_INSTALL_ROOT/usr/local/mavergreen/bin/pi"
+mkdir -p "$(dirname "$PKGPI")"
+printf '#!/bin/sh\nprintf "pkg <%%s> <%%s>\\n" "$1" "$2"\nexit 37\n' > "$PKGPI"
+chmod +x "$PKGPI"
+rc=0; result="$(cd "$MAVERGREEN_INSTALL_ROOT" && HOME="$OTHER" "$SHARED" 'a b' '*')" || rc=$?
+h_assert_eq 37 "$rc" "the package's exit status survives"
+h_assert_eq 'pkg <a b> <*>' "$result" "an account without the archive runs the package with its arguments intact"
+h_assert_eq 'pkg <x> <>' "$(cd "$MAVERGREEN_INSTALL_ROOT" && unset HOME && "$SHARED" x)" "with no HOME, the package runs"
+printf '%s\n' "$recipe" | sed -n '/^#!\/bin\/sh$/,/^exit 1$/p' > "$SHARED"
+_op="$PATH"; PATH="$MAVERGREEN_INSTALL_ROOT/usr/local/bin:$PATH"; run; PATH="$_op"
+h_assert_eq "$DONE" "$last" "the shared launcher already selects this install"
+run
+h_assert_contains "$out" "The shared /usr/local/bin/pi already exists." "an existing shared launcher is named instead of the recipe"
+case "$out" in *"sudo /bin/mkdir"*) h_assert_eq "no recipe" "$out" "no recipe once the shared launcher exists" ;; esac
+mv "$SHARED" "$H/dispatcher"
+ln -s "$H/untouched" "$SHARED"
+run
+h_assert_contains "$out" "Move the existing /usr/local/bin/pi aside first" "a dangling link there is flagged"
+rc=0; (cd "$MAVERGREEN_INSTALL_ROOT" && sh "$H/create") 2>/dev/null || rc=$?
+h_assert_fails test "$rc" = 0
+h_assert_ok test ! -e "$H/untouched"
+rm "$SHARED"; printf 'someone else\n' > "$SHARED"
+run
+h_assert_contains "$out" "Move the existing /usr/local/bin/pi aside first" "another command there is flagged"
+rc=0; (cd "$MAVERGREEN_INSTALL_ROOT" && sh "$H/create") 2>/dev/null || rc=$?
+h_assert_fails test "$rc" = 0
+h_assert_eq "someone else" "$(cat "$SHARED")" "the recipe refuses to overwrite a shared command"
+rm "$SHARED" "$PKGPI"
+_op="$PATH"; PATH="$H/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"; run; PATH="$_op"
+case "$out" in *"omits /usr/local/bin"*) h_assert_eq "no PATH note" "$out" "no note when PATH has /usr/local/bin" ;; esac
+run
+h_assert_contains "$out" "Your PATH also omits /usr/local/bin, so use /usr/local/bin/pi directly." "a PATH without /usr/local/bin gets the full path"
 
 fresh; run --pkg
 h_assert_eq 0 "$rc" "--pkg succeeds: $out"
@@ -170,11 +226,11 @@ installed rg 15.2.0-mavericks.1; installed computer-use-macosx 20261202.1; insta
 installed pi 1.1.0-mavericks.1
 run; : > "$H/run.log"; run
 h_assert_eq 0 "$rc" "an up-to-date system succeeds: $out"
-h_assert_eq "Pi for Mavericks: the pi pkg is also installed; its updater keeps it current, and install.sh --pkg updates it here" \
-  "$(printf '%s\n' "$out" | tail -n 2 | head -n 1)" "with Pi's pkg installed too, one note just before done says --pkg updates it"
+h_assert_contains "$out" "Pi for Mavericks: the pi pkg is also installed; its updater keeps it current, and install.sh --pkg updates it here" \
+  "with Pi's pkg installed too, a note says --pkg updates it"
 h_assert_eq "pi-1.1.0-mavericks.1" "$(readlink "$SHARE/current")" "and the archive is installed anyway"
 h_assert_eq "" "$log" "nothing to install asks for no password"
-h_assert_eq "$DONE" "$last" "an up-to-date run still ends saying what to do next"
+h_assert_contains "$out" "$HELP" "an up-to-date run still ends saying what to do next"
 : > "$H/run.log"; run --pkg
 h_assert_eq "" "$log" "--pkg: nothing to install asks for no password"
 h_assert_contains "$out" "everything is up to date" "--pkg says everything is up to date"
@@ -279,7 +335,7 @@ rc=0; out="$(cat "$I" | sh 2>&1)" || rc=$?; log="$(cat "$H/run.log")"; last="$(p
 h_assert_eq 0 "$rc" "works when piped into sh: $out"
 h_assert_eq "$ALL" "$log" "piped into sh, installs the four requires in order"
 h_assert_eq "pi-1.1.0-mavericks.1" "$(readlink "$SHARE/current")" "piped into sh, unpacks the archive"
-h_assert_eq "$DONE" "$last" "piped into sh, ends saying what to do next"
+h_assert_contains "$out" "$HELP" "piped into sh, ends saying what to do next"
 h_assert_eq "" "$(tmp_left)" "piped into sh, the temp dir is removed"
 fresh
 rc=0; out="$(cat "$I" | sh -s -- --pkg 2>&1)" || rc=$?; log="$(cat "$H/run.log")"

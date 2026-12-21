@@ -50,3 +50,8 @@ The date comes from the newest own-code commit through shipyard's `release-versi
 ## Upstream release notes
 
 No upstream release notes: this repo is its own upstream; Pi's own notes, at `https://github.com/earendil-works/pi/releases`, are for the Pi a user runs, which updates itself apart from our releases.
+
+## Conformance deviations
+
+- unpinned:packaging/install.sh: the shared launcher prints the latest installer command for an account with no install. It fetches nothing itself. Reconsider if the README pins the install command.
+- unpinned:tests/readme-test.sh: it asserts that the README gives the end-user install one-liner, which installs the newest release by design; the test fetches nothing. Reconsider if the README's install command ever pins a version.

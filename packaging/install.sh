@@ -13,6 +13,49 @@
 note() { printf 'Pi for Mavericks: %s\n' "$*"; }
 die() { printf 'Pi for Mavericks: ERROR: %s\n' "$*" >&2; exit 1; }
 
+# spec: tests/install-test.sh -- this text runs as the caller, never the installer.
+shared_launcher() {
+  cat <<'LAUNCHER'
+#!/bin/sh
+case ${HOME-} in /*) archive=$HOME/.local/share/pi/current/bin/pi ;; *) archive= ;; esac
+if [ -n "$archive" ] && [ -f "$archive" ] && [ -x "$archive" ]; then
+  exec "$archive" "$@"
+fi
+pkg=/usr/local/mavergreen/bin/pi
+if [ -f "$pkg" ] && [ -x "$pkg" ]; then exec "$pkg" "$@"; fi
+echo 'pi: To install Pi for Mavericks in this account, run' >&2
+echo 'curl -fsSL https://github.com/Mavergreen/pi/releases/latest/download/install.sh | sh' >&2
+exit 1
+LAUNCHER
+}
+
+shared_instructions() {
+  shared="$root/usr/local/bin/pi"
+  if [ -f "$shared" ] && [ -x "$shared" ] && shared_launcher | cmp -s - "$shared"; then
+    note 'The shared /usr/local/bin/pi already exists. It prefers the current account’s standalone install over the package.'
+    return
+  fi
+  note 'Alternatively, create /usr/local/bin/pi for all users. It runs the current account’s standalone install or falls back to the system package.'
+  case ":$PATH:" in
+    *:/usr/local/bin:*) ;;
+    *) note 'Your PATH also omits /usr/local/bin, so use /usr/local/bin/pi directly.' ;;
+  esac
+  if [ -e "$shared" ] || [ -L "$shared" ]; then
+    note 'Move the existing /usr/local/bin/pi aside first if you intend to replace it.'
+  fi
+  # spec: tests/install-test.sh -- create the destination exclusively, including when an existing link is dangling.
+  cat <<'COMMAND'
+sudo /bin/mkdir -p /usr/local/bin && sudo /usr/bin/perl -MFcntl=:DEFAULT -e '
+  umask 022;
+  sysopen(F, "/usr/local/bin/pi", O_WRONLY|O_CREAT|O_EXCL, 0755) or die "$!\n";
+  print F <STDIN> or die "$!\n";
+  close F or die "$!\n";
+' <<'PI'
+COMMAND
+  shared_launcher
+  echo PI
+}
+
 pick() {
   url="$base/$1/releases/latest/download"
   sums="$tmp/$1.SHA256SUMS"
@@ -160,10 +203,22 @@ main() {
   if [ -f "$root/usr/local/mavergreen/pi/mavergreen.plist" ]; then
     note "the pi pkg is also installed; its updater keeps it current, and install.sh --pkg updates it here"
   fi
-  case ":$PATH:" in
-    *":$HOME/.local/bin:"*) note "done. Run pi." ;;
-    *) note "done. Add ~/.local/bin to your PATH, or run $link." ;;
-  esac
+  target="$share/current/bin/pi"
+  selected="$(command -v pi || :)"
+  if [ "$selected" = "$target" ] || { [ "$selected" = "$root/usr/local/bin/pi" ] && shared_launcher | cmp -s - "$selected"; }; then
+    note "done. Run pi."
+  elif [ "$(readlink "$link" 2>/dev/null || :)" != "$target" ]; then
+    note "Leaving $link alone. Put this installation first in this shell with"
+    printf '%s\n' "export PATH='$(printf '%s' "$share/current/bin" | sed "s/'/'\\\\''/g")':\"\$PATH\""
+    shared_instructions
+    note "Run '$(printf '%s' "$target" | sed "s/'/'\\\\''/g")'"
+  elif [ "$selected" = "$link" ]; then
+    note "done. Run pi."
+  else
+    note 'Run ~/.local/bin/pi directly, or put it first in this shell with'
+    printf '%s\n' 'export PATH="$HOME/.local/bin:$PATH"'
+    shared_instructions
+  fi
 }
 
 main "$@"

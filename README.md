@@ -18,7 +18,21 @@ curl -fsSL https://github.com/Mavergreen/pi/releases/latest/download/install.sh 
 This installs (or updates) the `.pkg`s of what Pi needs, `node24`, `fd`, `rg`,
 `computer-use-macosx` and `agent-command-shims`, asking for your password if any is missing or out of date. Then it
 unpacks Pi's standalone archive into `~/.local/share/pi` and links `~/.local/bin/pi` to it.
-Add `~/.local/bin` to your `PATH`, or run that link. Run the line again to update.
+Run the line again to update.
+
+Run `~/.local/bin/pi` directly, or use the command the installer prints if that path is taken. If `pi`
+is missing or runs something else, put the new launcher first for this Terminal session with
+
+```sh
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+To keep that change, add the same line to your shell's startup file.
+
+If you prefer a shared command, the installer also prints a block you can copy to create
+`/usr/local/bin/pi` with `sudo`. It refuses to overwrite an existing command. The shared launcher
+checks the current account for a standalone install each time it runs, then falls back to the
+system package. If neither is installed, it prints the one-line install command for that account.
 
 To install or update Pi's `.pkg` instead, which brings an updater that keeps Pi current:
 
