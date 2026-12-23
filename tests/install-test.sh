@@ -341,6 +341,15 @@ fresh
 rc=0; out="$(cat "$I" | sh -s -- --pkg 2>&1)" || rc=$?; log="$(cat "$H/run.log")"
 h_assert_eq "$ALLP" "$log" "piped into sh -s -- --pkg, installs all five pkgs in order"
 
+# spec: shipyard scripts/templates/shared-launcher.sh -- the archive goes where the shared launcher looks: $XDG_DATA_HOME/pi when it is absolute, else ~/.local/share/pi
+fresh; rm -rf "$H/xdg"; export XDG_DATA_HOME="$H/xdg"; run; unset XDG_DATA_HOME
+h_assert_eq 0 "$rc" "an install with an absolute XDG_DATA_HOME succeeds: $out"
+h_assert_eq "pi-1.1.0-mavericks.1" "$(readlink "$H/xdg/pi/current")" "an absolute XDG_DATA_HOME holds the archive"
+h_assert_eq "$H/xdg/pi/current/bin/pi" "$(readlink "$HOME/.local/bin/pi")" "~/.local/bin/pi goes through XDG_DATA_HOME"
+h_assert_absent "$SHARE" "and ~/.local/share/pi is not made"
+fresh; export XDG_DATA_HOME=relative/xdg; run; unset XDG_DATA_HOME
+h_assert_eq "pi-1.1.0-mavericks.1" "$(readlink "$SHARE/current")" "a relative XDG_DATA_HOME is ignored"
+
 _rq="$(sed 's/[> ].*//' "$H_REPO/tree/share/pi/requires" | tr '\n' ' ' | sed 's/ $//')"
 _is="$(sed -n 's/^ *triples="\(.*\)"$/\1/p' "$I" | tr ' ' '\n' | sed 's/:.*//' | tr '\n' ' ' | sed 's/ $//')"
 h_assert_eq "$_rq" "$_is" "install.sh installs exactly what the pkg requires, in the same order"
