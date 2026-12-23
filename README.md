@@ -17,7 +17,7 @@ curl -fsSL https://github.com/Mavergreen/pi/releases/latest/download/install.sh 
 
 This installs (or updates) the `.pkg`s of what Pi needs, `node24`, `fd`, `rg`,
 `computer-use-macosx` and `agent-command-shims`, asking for your password if any is missing or out of date. Then it
-unpacks Pi's standalone archive into `~/.local/share/pi` and links `~/.local/bin/pi` to it.
+unpacks Pi's standalone archive into `~/.local/share/pi` (`$XDG_DATA_HOME/pi` when `XDG_DATA_HOME` is set to an absolute path) and links `~/.local/bin/pi` to it.
 Run the line again to update.
 
 Run `~/.local/bin/pi` directly, or use the command the installer prints if that path is taken. If `pi`
